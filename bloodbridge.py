@@ -1,5 +1,6 @@
 import os
 import secrets
+from pathlib import Path
 from datetime import datetime, timedelta
 from functools import wraps
 from flask import Flask, render_template, request, redirect, url_for, flash, jsonify, abort
@@ -666,12 +667,19 @@ def dashboard():
 @login_required
 def profile():
     if request.method == 'POST':
+        date_of_birth = request.form.get('date_of_birth')
+        try:
+            birth_date = datetime.strptime(date_of_birth, '%Y-%m-%d').date() if date_of_birth else None
+        except ValueError:
+            flash('Enter a valid date of birth.', 'danger')
+            return redirect(url_for('profile'))
+
         # Update profile information
         current_user.first_name = request.form.get('first_name', current_user.first_name)
         current_user.last_name = request.form.get('last_name', current_user.last_name)
         current_user.phone = request.form.get('phone', current_user.phone)
         current_user.blood_type = request.form.get('blood_type', current_user.blood_type)
-        current_user.date_of_birth = datetime.strptime(request.form.get('date_of_birth'), '%Y-%m-%d') if request.form.get('date_of_birth') else None
+        current_user.date_of_birth = birth_date
         current_user.gender = request.form.get('gender', current_user.gender)
         current_user.address = request.form.get('address', current_user.address)
         current_user.city = request.form.get('city', current_user.city)
@@ -683,7 +691,7 @@ def profile():
         if 'profile_image' in request.files:
             file = request.files['profile_image']
             if file.filename != '':
-                if file and allowed_file(file.filename):
+                if file and Path(file.filename).suffix.lower().lstrip('.') in ALLOWED_EXTENSIONS:
                     filename = secure_filename(f"{current_user.id}_{int(datetime.utcnow().timestamp())}.{file.filename.rsplit('.', 1)[1].lower()}")
                     filepath = os.path.join(app.config['UPLOAD_FOLDER'], 'profiles', filename)
                     os.makedirs(os.path.dirname(filepath), exist_ok=True)
