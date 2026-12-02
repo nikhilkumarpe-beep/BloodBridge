@@ -273,12 +273,13 @@ class ContactForm(FlaskForm):
 # Main routes
 @app.route('/')
 def index():
-    # Mock data for the frontend
-    return render_template('index.html', 
-                         total_donors=100,
-                         total_donations=500,
-                         lives_saved=1000,
-                         active_campaigns=5)
+    return render_template(
+        'index.html',
+        total_donors=User.query.filter_by(is_donor=True).count(),
+        total_donations=Donation.query.filter_by(status='completed').count(),
+        total_requests=BloodRequest.query.count(),
+        stocked_blood_types=BloodInventory.query.filter(BloodInventory.units_available > 0).count(),
+    )
 
 @app.route('/contact', methods=['GET', 'POST'])
 def contact():
@@ -622,11 +623,9 @@ def dashboard():
     
     # Calculate stats
     total_donations = Donation.query.filter_by(donor_id=current_user.id, status='completed').count()
-    lives_saved = total_donations * 3  # Each donation can save up to 3 lives
     
     stats = {
         'total_donations': total_donations,
-        'lives_saved': lives_saved,
         'blood_type': current_user.blood_type or 'Not Set',
         'next_eligible': 'Check with doctor'
     }
@@ -639,8 +638,8 @@ def dashboard():
         recent_activities.append({
             'icon': 'fas fa-tint',
             'title': 'Blood Donation',
-            'description': f'Donated {donation.blood_type} blood',
-            'time_ago': f'{(datetime.utcnow() - donation.donation_date).days} days ago'
+            'description': f'{donation.blood_type} donation: {donation.status}',
+            'time_ago': time_ago_filter(donation.created_at)
         })
     
     # Add request activities
