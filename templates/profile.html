@@ -45,6 +45,7 @@
                     <h2 style="margin-bottom: 30px;">Personal Information</h2>
 
                     <form method="POST" enctype="multipart/form-data">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                         {{ form.hidden_tag() if form else '' }}
 
                         <div class="row">

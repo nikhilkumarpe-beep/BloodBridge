@@ -1,153 +1,30 @@
 # BloodBridge
 
-A full-stack blood donation management platform that demonstrates practical backend engineering, relational database design, authentication, validation, and frontend integration.
+BloodBridge is a student web application for donor registration, blood requests, in-app donor notifications, donation scheduling, and inventory views. It uses Flask, SQLAlchemy and Jinja.
 
-**Stack:** Python · Flask · MySQL · SQLAlchemy · JavaScript
+## Local demo
 
-## What it demonstrates
+From the repository root, with Python 3.11 or 3.12:
 
-- Donor registration and management workflows
-- Blood-request creation and tracking
-- Blood-bank inventory management
-- Authentication and protected routes
-- Password hashing and session management
-- Server-side form validation
-- SQLAlchemy ORM with MySQL
-- Database migrations with Flask-Migrate
-- Environment-based configuration
-- Email, upload, CORS, and JWT integrations
-
-## Architecture
-
-```text
-Browser
-   │
-   ▼
-HTML / CSS / JavaScript / Jinja2
-   │
-   ▼
-Flask application
-   ├── Authentication
-   ├── Validation
-   ├── Business logic
-   └── Application routes
-   │
-   ▼
-SQLAlchemy ORM
-   │
-   ▼
-MySQL
-```
-
-## Tech stack
-
-| Layer | Technologies |
-|---|---|
-| Language | Python, JavaScript |
-| Backend | Flask |
-| Frontend | HTML5, CSS3, JavaScript, Jinja2 |
-| Database | MySQL, SQLAlchemy, PyMySQL |
-| Authentication | Flask-Login, Flask-Bcrypt, JWT |
-| Forms | Flask-WTF, WTForms, email-validator |
-| Migrations | Flask-Migrate |
-| Utilities | python-dotenv, requests, geopy |
-| Server | Gunicorn |
-
-## Project structure
-
-```text
-BloodBridge/
-├── run.py
-├── app.py                 # Legacy entry point; use run.py
-├── config.py
-├── requirements.txt
-├── app/
-│   ├── static/
-│   └── templates/
-├── .env.example
-├── .gitignore
-└── README.md
-```
-
-## Run locally
-
-### 1. Clone
-
-```bash
-git clone https://github.com/nikhilkumarpe-beep/BloodBridge.git
-cd BloodBridge
-```
-
-### 2. Create a virtual environment
-
-```bash
+```sh
 python -m venv .venv
 ```
 
-Windows:
+Activate the environment with `source .venv/bin/activate` on macOS or Linux, or `.venv\Scripts\Activate.ps1` on Windows PowerShell. Then run:
 
-```powershell
-.venv\Scripts\Activate.ps1
-```
-
-macOS/Linux:
-
-```bash
-source .venv/bin/activate
-```
-
-### 3. Install dependencies
-
-```bash
-pip install -r requirements.txt
-```
-
-### 4. Configure the environment
-
-Copy `.env.example` to `.env` and provide your local MySQL and mail configuration.
-
-Never commit real credentials.
-
-### 5. Start the application
-
-```bash
+```sh
+python -m pip install -r requirements.txt
 python run.py
 ```
 
-The application factory is exposed by `run.py`. The project expects a configured MySQL database; create the database first and configure `DATABASE_URL` in `.env`. Use `python run.py` for local development. Do not expose Flask's debug server to the public internet.
+Open http://127.0.0.1:5000. The launcher creates the local SQLite schema and inventory rows. Create a demo account on the signup page. Use synthetic names and contact details.
 
-## Engineering highlights
+## Configuration
 
-- CRUD-oriented application workflows
-- Relational data modelling
-- ORM-based database access
-- Authentication and authorization
-- Server-side validation
-- Secure password storage
-- Environment-based secrets
-- Frontend/backend integration
-- Production-oriented deployment configuration
+The default database is `instance/bloodbridge.db`. For an existing compatible database, set `DATABASE_URL` in the environment. MySQL is optional. Set a stable `SECRET_KEY` to keep sessions valid between restarts. For a separate schema setup step, run `python -m flask --app run init-db`.
 
-## Security
+## Demo workflow
 
-- Secrets are loaded from environment variables.
-- Passwords are hashed before storage.
-- `.env` files are excluded from version control.
-- Upload size and file-extension controls are implemented.
-- Production deployments should use HTTPS, secure cookie settings, strong secrets, and a managed database.
+Register and sign in, submit a blood request, schedule a donation, then check the dashboard and donation history. A second account with a matching blood type and donor opt-in can see the request notification. Scheduling is stored locally and does not book appointments with real blood banks. The contact form does not send external messages.
 
-## Roadmap
-
-- Automated unit and integration tests
-- Role-based dashboards
-- Improved donor matching
-- Docker-based development
-- GitHub Actions CI
-- Production monitoring and logging
-
-## Author
-
-**Nikhil Kumar PE**  
-Computer Science Engineering · Python · Backend Development · AI/ML
-
-[GitHub](https://github.com/nikhilkumarpe-beep)
+Run the workflow regression test with `python -m unittest discover -s tests`.
