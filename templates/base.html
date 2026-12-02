@@ -179,11 +179,17 @@
     <script src="{{ url_for('static', filename='js/advanced-features.js') }}"></script>
     <script src="{{ url_for('static', filename='js/interactivity.js') }}"></script>
 
+    {% if current_user.is_authenticated %}
+    <form id="logoutForm" method="post" action="{{ url_for('logout') }}" hidden>
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    </form>
+    {% endif %}
+
     <script>
         function confirmLogout(event) {
             event.preventDefault();
             if (confirm("Are you sure you want to logout?")) {
-                window.location.href = "{{ url_for('logout') }}";
+                document.getElementById('logoutForm').submit();
             }
         }
 
@@ -210,12 +216,19 @@
                         }
 
                         if (data.length > 0) {
-                            list.innerHTML = data.map(n => `
-                                <li class="dropdown-item p-2 border-bottom ${n.is_read ? 'text-muted' : 'fw-bold'}" style="white-space: normal; background-color: ${n.is_read ? '#fff' : '#f8f9fa'};">
-                                    <p class="mb-1 small">${n.message}</p>
-                                    <small class="text-muted" style="font-size: 0.7rem;">${n.created_at}</small>
-                                </li>
-                            `).join('');
+                            list.replaceChildren(...data.map(notification => {
+                                const item = document.createElement('li');
+                                item.className = 'dropdown-item p-2 border-bottom text-wrap ' +
+                                    (notification.is_read ? 'text-muted' : 'fw-bold');
+                                const message = document.createElement('p');
+                                message.className = 'mb-1 small';
+                                message.textContent = notification.message;
+                                const timestamp = document.createElement('small');
+                                timestamp.className = 'text-muted';
+                                timestamp.textContent = notification.created_at;
+                                item.append(message, timestamp);
+                                return item;
+                            }));
                         } else {
                             list.innerHTML = '<li class="dropdown-item text-center text-muted small py-3">No new notifications</li>';
                         }
@@ -229,7 +242,10 @@
                 e.preventDefault();
                 e.stopPropagation();
             }
-            fetch('/api/notifications/mark-read', { method: 'POST' })
+            fetch('/api/notifications/mark-read', {
+                method: 'POST',
+                headers: { 'X-CSRFToken': {{ csrf_token() | tojson }} }
+            })
                 .then(response => response.json())
                 .then(data => {
                     console.log("Mark read response:", data);

@@ -4,7 +4,7 @@ from pathlib import Path
 from datetime import datetime, timedelta
 from functools import wraps
 from flask import Flask, render_template, request, redirect, url_for, flash, jsonify, abort
-from flask_wtf import FlaskForm
+from flask_wtf import CSRFProtect, FlaskForm
 from wtforms import (StringField, PasswordField, BooleanField, SubmitField, 
                     SelectField, TextAreaField, IntegerField, DateField, FloatField)
 from wtforms.validators import DataRequired, Email, EqualTo, Length, Optional, NumberRange
@@ -35,6 +35,7 @@ os.makedirs(app.config['UPLOAD_FOLDER'], exist_ok=True)
 ALLOWED_EXTENSIONS = {'png', 'jpg', 'jpeg', 'gif'}
 
 # Initialize database
+csrf = CSRFProtect(app)
 db = SQLAlchemy(app)
 migrate = Migrate(app, db)
 
@@ -370,7 +371,10 @@ def login():
             login_user(user, remember=form.remember_me.data)
             next_page = request.args.get('next')
             flash('Logged in successfully!', 'success')
-            return redirect(next_page) if next_page else redirect(url_for('dashboard'))
+            if (next_page and next_page.startswith('/') and not next_page.startswith('//')
+                    and '\\' not in next_page and not any(char.isspace() for char in next_page)):
+                return redirect(next_page)
+            return redirect(url_for('dashboard'))
         else:
             flash('Login Unsuccessful. Please check email and password', 'danger')
             
@@ -424,7 +428,7 @@ def signup():
             
     return render_template('signup.html', form=form)
 
-@app.route('/logout')
+@app.post('/logout')
 @login_required
 def logout():
     logout_user()
