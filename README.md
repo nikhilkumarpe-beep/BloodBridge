@@ -1,153 +1,30 @@
 # BloodBridge
 
-A full-stack blood donation management platform that demonstrates practical backend engineering, relational database design, authentication, validation, and frontend integration.
+A local inventory simulator built with Flask and SQLite. It records receipts and issues by blood group and lot, with an activity log for each stock change. Use synthetic data only. This single-user demo has no access control, clinical compatibility checks or patient records.
 
-**Stack:** Python · Flask · MySQL · SQLAlchemy · JavaScript
+## Run the inventory desk
 
-## What it demonstrates
+From the repository root with Python 3.11 or 3.12, use a virtual environment and run:
 
-- Donor registration and management workflows
-- Blood-request creation and tracking
-- Blood-bank inventory management
-- Authentication and protected routes
-- Password hashing and session management
-- Server-side form validation
-- SQLAlchemy ORM with MySQL
-- Database migrations with Flask-Migrate
-- Environment-based configuration
-- Email, upload, CORS, and JWT integrations
-
-## Architecture
-
-```text
-Browser
-   │
-   ▼
-HTML / CSS / JavaScript / Jinja2
-   │
-   ▼
-Flask application
-   ├── Authentication
-   ├── Validation
-   ├── Business logic
-   └── Application routes
-   │
-   ▼
-SQLAlchemy ORM
-   │
-   ▼
-MySQL
-```
-
-## Tech stack
-
-| Layer | Technologies |
-|---|---|
-| Language | Python, JavaScript |
-| Backend | Flask |
-| Frontend | HTML5, CSS3, JavaScript, Jinja2 |
-| Database | MySQL, SQLAlchemy, PyMySQL |
-| Authentication | Flask-Login, Flask-Bcrypt, JWT |
-| Forms | Flask-WTF, WTForms, email-validator |
-| Migrations | Flask-Migrate |
-| Utilities | python-dotenv, requests, geopy |
-| Server | Gunicorn |
-
-## Project structure
-
-```text
-BloodBridge/
-├── run.py
-├── app.py                 # Legacy entry point; use run.py
-├── config.py
-├── requirements.txt
-├── app/
-│   ├── static/
-│   └── templates/
-├── .env.example
-├── .gitignore
-└── README.md
-```
-
-## Run locally
-
-### 1. Clone
-
-```bash
-git clone https://github.com/nikhilkumarpe-beep/BloodBridge.git
-cd BloodBridge
-```
-
-### 2. Create a virtual environment
-
-```bash
-python -m venv .venv
-```
-
-Windows:
-
-```powershell
-.venv\Scripts\Activate.ps1
-```
-
-macOS/Linux:
-
-```bash
-source .venv/bin/activate
-```
-
-### 3. Install dependencies
-
-```bash
-pip install -r requirements.txt
-```
-
-### 4. Configure the environment
-
-Copy `.env.example` to `.env` and provide your local MySQL and mail configuration.
-
-Never commit real credentials.
-
-### 5. Start the application
-
-```bash
+```sh
+python -m pip install "Flask>=3.0,<4"
 python run.py
 ```
 
-The application factory is exposed by `run.py`. The project expects a configured MySQL database; create the database first and configure `DATABASE_URL` in `.env`. Use `python run.py` for local development. Do not expose Flask's debug server to the public internet.
+Open http://127.0.0.1:5000. No database server or credentials are needed. Stock persists in the Git-ignored file `instance/demo.sqlite3`. Keep the server on loopback.
 
-## Engineering highlights
+## Try a stock reconciliation
 
-- CRUD-oriented application workflows
-- Relational data modelling
-- ORM-based database access
-- Authentication and authorization
-- Server-side validation
-- Secure password storage
-- Environment-based secrets
-- Frontend/backend integration
-- Production-oriented deployment configuration
+1. Receive 5 O+ units expiring next month, then 2 more expiring tomorrow.
+2. Issue 3 O+ units. The desk uses the nearer expiry first. The activity table shows two deductions and 4 units remain.
+3. Try issuing 5 units. The transaction rolls back and the balance stays at 4.
 
-## Security
+Lots expiring within seven days are highlighted. Expiry dates are inclusive using the server's local date. Expired lots remain visible but cannot be issued. The activity panel displays the latest 20 lot changes in UTC.
 
-- Secrets are loaded from environment variables.
-- Passwords are hashed before storage.
-- `.env` files are excluded from version control.
-- Upload size and file-extension controls are implemented.
-- Production deployments should use HTTPS, secure cookie settings, strong secrets, and a managed database.
+## Reliability checks
 
-## Roadmap
+SQLite acquires a write lock before reading available stock. The operation identifier prevents a repeated form submission from applying the same movement twice. A new form starts a separate operation. Run the isolated tests with `python -m unittest -v test_inventory_demo`. They use temporary databases.
 
-- Automated unit and integration tests
-- Role-based dashboards
-- Improved donor matching
-- Docker-based development
-- GitHub Actions CI
-- Production monitoring and logging
+## Legacy project files
 
-## Author
-
-**Nikhil Kumar PE**  
-Computer Science Engineering · Python · Backend Development · AI/ML
-
-[GitHub](https://github.com/nikhilkumarpe-beep)
+The original MySQL application is incomplete in this checkout. Its user model and several registered blueprints are missing. The old launcher is preserved as `legacy_run.py` for reference. The inventory desk uses `inventory_demo.py` and `templates/stock_demo.html` independently of those modules. Donor accounts, requests and notifications are outside this demo.

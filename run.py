@@ -1,17 +1,8 @@
-from app import create_app, db
-from app.models.user import User, UserRole
-from flask_migrate import Migrate
+"""Start the standalone inventory demo on the local machine."""
 
-app = create_app()
-migrate = Migrate(app, db)
+from inventory_demo import create_demo
 
-@app.shell_context_processor
-def make_shell_context():
-    return {
-        'db': db,
-        'User': User,
-        'UserRole': UserRole
-    }
+app = create_demo()
 
-if __name__ == '__main__':
-    app.run(debug=True, host='0.0.0.0', port=5000)
+if __name__ == "__main__":
+    app.run(host="127.0.0.1", port=5000, debug=False)

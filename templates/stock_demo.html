@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BloodBridge · Inventory</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f5f5f1;color:#172e37;font:16px/1.52 system-ui}
+main{max-width:1100px;margin:auto;padding:32px 5%}header,.totals,.grid{display:grid;gap:14px}
+header{grid-template-columns:1fr auto;align-items:center}header b{color:#ac2447;font-size:21px}
+h1{font-size:clamp(32px,6vw,52px);letter-spacing:-.05em;margin:40px 0 0}
+h2{margin:0 0 14px;font-size:20px}p{margin:4px 0 20px;color:#536670}
+.totals{grid-template-columns:repeat(auto-fit,minmax(96px,1fr));margin:24px 0}
+article,section{background:white;border:1px solid #dae2e0;border-radius:16px;padding:18px;min-width:0;overflow:auto}
+article b{color:#ac2447}strong{display:block;font-size:28px}
+.grid{grid-template-columns:minmax(260px,2fr) 3fr;margin-bottom:14px}
+input,select,button{font:inherit;padding:10px;border:1px solid #b9c8ca;border-radius:9px;background:white;width:100%;margin:4px 0 12px}
+button{background:#a71940;color:white;border:none;cursor:pointer;font-weight:650}
+table{width:100%;text-align:left;border-collapse:collapse;font-variant-numeric:tabular-nums}
+td,th{padding:10px 6px;border-bottom:1px solid #edf0ee;white-space:nowrap}
+th,small{font-size:14px;color:#536670}mark{background:#ffe6cd;color:#793f0c;padding:3px 6px;border-radius:5px}
+[role=status]{background:#dbeeed;color:#174e4e;padding:14px;border-radius:10px}
+@media(max-width:740px){.grid{grid-template-columns:1fr}.totals{grid-template-columns:repeat(4,1fr);gap:6px}article{padding:10px}}
+</style>
+<main>
+<header><b>BloodBridge</b><small>Local demo</small></header>
+<h1>Available stock</h1>
+<p>Units by group, excluding expired lots. Use synthetic data only.</p>
+{% for message in get_flashed_messages() %}<p role="status">{{ message }}</p>{% endfor %}
+<div class="totals">{% for group, units in totals.items() %}<article><b>{{ group }}</b><strong>{{ units }}</strong></article>{% endfor %}</div>
+<div class="grid">
+<section><h2>Record a movement</h2>
+<form method="post">
+<input type="hidden" name="csrf" value="{{ csrf }}">
+<input type="hidden" name="operation" value="{{ operation }}">
+<label>Action<select name="action"><option value="receive">Receive a lot</option><option value="issue">Issue stock</option></select></label>
+<label>Blood group<select name="blood">{% for group in totals %}<option>{{ group }}</option>{% endfor %}</select></label>
+<label>Units<input type="number" name="units" min="1" max="500" required></label>
+<label id="expiry">Expiry date for receipts<input type="date" name="expiry" min="{{ today }}"></label>
+<button>Record movement</button>
+</form>
+<small>Issues use the selected group only, earliest expiry first. No clinical matching.</small></section>
+<section><h2>Lots by expiry</h2>
+{% if lots %}<table><tr><th>Lot</th><th>Group</th><th>Units</th><th>Expires</th></tr>
+{% for lot in lots %}<tr><td>#{{ lot.id }}</td><td>{{ lot.blood }}</td><td>{{ lot.units }}</td><td>{{ lot.expires }}
+{% if lot.expires < today %}<mark>Expired</mark>{% elif lot.expires <= soon %}<mark>Within 7 days</mark>{% endif %}</td></tr>{% endfor %}
+</table>{% else %}<p>No lots in stock. Receive a sample lot to begin.</p>{% endif %}</section>
+</div>
+<section><h2>Recent activity</h2>
+{% if events %}<table><tr><th>Time (UTC)</th><th>Lot</th><th>Group</th><th>Change</th></tr>
+{% for event in events %}<tr><td>{{ event.recorded }}</td><td>#{{ event.lot }}</td><td>{{ event.blood }}</td><td>{{ '%+d'|format(event.change) }}</td></tr>{% endfor %}</table>
+{% else %}<p>Receipts and issues will appear here.</p>{% endif %}</section>
+</main>
+<script>
+const action = document.querySelector('[name=action]');
+function syncForm() {
+    const receive = action.value === 'receive';
+    document.querySelector('#expiry').hidden = !receive;
+    const date = document.querySelector('[name=expiry]');
+    date.disabled = !receive;
+    date.required = receive;
+}
+action.onchange = syncForm;
+syncForm();
+</script>
+</html>
