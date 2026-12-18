@@ -1,0 +1,6 @@
+{$HOSTNAME_PUBLIC} {
+    encode zstd gzip
+    reverse_proxy portal:8000 {
+        header_up X-Pulse-Client {remote_host}
+    }
+}

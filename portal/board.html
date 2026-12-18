@@ -1,9 +1,9 @@
 <!doctype html>
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>BloodBridge · Bengaluru</title>
+<title>NammaPulse · Bengaluru</title>
 <link rel="stylesheet" href="/assets/main.css"><script defer src="/assets/main.js"></script>
-</head>
+<script defer src="/assets/explore.js"></script></head>
 {% macro icon(name) %}<svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="{{ {
 'pin':'M20 10Q20 15 12 22Q4 15 4 10A8 8 0 1 1 20 10M15 10A3 3 0 1 1 9 10A3 3 0 1 1 15 10',
 'heart':'M12 21L3 12C-2 5 7 0 12 6C17 0 26 5 21 12Z',
@@ -25,8 +25,8 @@
 {% macro blood() %}<label>Blood group<select name="blood" required><option value="">Select group</option>{% for b in groups %}<option>{{b}}</option>{% endfor %}</select></label>{% endmacro %}
 {% macro close() %}<button class="x" type="button" aria-label="Close dialog" data-close>×</button>{% endmacro %}
 <body>
-<header><div class="wrap bar"><a class="brand" href="/"><svg viewBox="0 0 36 44" width="33" aria-hidden="true"><path fill="#e52646" d="M18 0C14 7 1 18 1 27A17 17 0 0 0 35 27C35 18 22 7 18 0"/><path fill="white" d="M18 36L9 27C4 20 13 15 18 21C23 15 32 20 27 27Z"/></svg>Blood<span>Bridge</span></a>
-<nav><a class="{{'active' if page=='home'}}" href="/">Home</a><a href="/#board">Find requests</a>
+<header><div class="wrap bar"><a class="brand" href="/"><svg viewBox="0 0 40 44" width="34" aria-hidden="true"><path fill="#00786c" d="M20 1C17 7 2 18 2 26A18 18 0 0 0 38 26C38 18 23 7 20 1"/><path fill="none" stroke="white" stroke-width="3" stroke-linejoin="round" d="M0 27H12L17 18L22 34L27 24L30 27H40"/></svg>Namma<span>Pulse</span></a>
+<nav><a class="{{'active' if page=='home'}}" href="/">Home</a><a href="/#board">Requests</a><button class="link" id="areas">Explore areas</button>
 {% if g.user %}<a class="{{'active' if page=='activity'}}" href="/?page=activity">My activity</a>{% if g.user.staff %}<a class="{{'active' if page=='desk'}}" href="/?page=desk">Staff desk</a>{% endif %}{% else %}<button class="link" data-open="help">How it works</button>{% endif %}</nav>
 <div class="row">
 {% if g.user %}{{form('logout',route='/account')}}<button class="outline">Sign out</button></form>{% else %}<button class="plain" data-open="login">{{icon('user')}} Sign in</button><button data-open="register">Join now</button>{% endif %}
@@ -35,16 +35,17 @@
 {% for category,message in get_flashed_messages(with_categories=true) %}<p role="status" class="notice {{category}}">{{message}}</p>{% endfor %}
 {% if page=='home' %}
 <section class="hero">
-<div><div class="eyebrow">{{icon('pin')}} Bengaluru <span>•</span> Practice network</div>
-<h1>Give blood.<br><em>Give hope.</em></h1>
-<p>Find a donation request near you, choose a time to visit, or ask your community for help.</p>
-<div class="row"><a class="btn" href="#board">{{icon('heart')}} I want to donate</a><button class="outline" data-open="{{'request' if g.user else 'login'}}" data-next="request">{{icon('plus')}} Request blood</button></div>
-</div><img src="/assets/donors.webp" alt="Two volunteers supporting blood donation in Bengaluru" width="1536" height="1024"></section>
+<div><div class="eyebrow">{{icon('pin')}} Bengaluru <span>•</span> Test network</div>
+<h1>Donate blood<br>in <em>Bengaluru.</em></h1>
+<p>Browse requests by neighbourhood and blood group. Pick a visit that fits your schedule.</p>
+<div class="row"><a class="btn" href="#board">Find a request <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12H21M14 5L21 12L14 19"/></svg></a><button class="outline" data-open="{{'request' if g.user else 'login'}}" data-next="request">{{icon('plus')}} Request blood</button></div>
+</div><img src="/assets/bengaluru.webp" alt="Namma Metro passing Vidhana Soudha at sunset" width="1536" height="1024"></section>
 <section id="board">
-<div class="between"><h2>Open requests <span id="count" aria-live="polite">{{cards|length}}</span></h2>
+<div class="between"><h2>Blood requests <span id="count" aria-live="polite">{{cards|length}}</span></h2>
 <div class="row filters"><label>{{icon('pin')}}<select aria-label="Filter by area" id="area"><option value="">All areas</option>{% for area in centres %}<option>{{area}}</option>{% endfor %}</select></label>
 <label>{{icon('drop')}}<select id="group" aria-label="Filter by blood group"><option value="">All blood groups</option>{% for b in groups %}<option>{{b}}</option>{% endfor %}</select></label></div></div>
-<div class="chips"><button aria-pressed="true" data-filter="">All requests</button><button aria-pressed="false" data-filter="soon">Due within 2 days</button><button aria-pressed="false" data-filter="none">No bookings yet</button></div>
+<div class="tools"><div class="chips"><button aria-pressed="true" data-filter="">All requests</button><button aria-pressed="false" data-filter="soon">Due within 2 days</button><button aria-pressed="false" data-filter="none">No bookings yet</button><button aria-pressed="false" data-filter="saved">Saved areas</button></div>
+ <div class="modes"><button aria-pressed="true" data-layout="cards" aria-label="Card view"><svg class="icon" viewBox="0 0 24 24"><path d="M3 3H10V10H3ZM14 3H21V10H14ZM3 14H10V21H3ZM14 14H21V21H14Z"/></svg></button><button data-layout="list" aria-label="List view" aria-pressed="false"><svg class="icon" viewBox="0 0 24 24"><path d="M3 5H6M3 12H6M3 19H6M10 5H21M10 12H21M10 19H21"/></svg></button></div></div>
 <div class="grid">
 {% for a in cards %}
 <article data-blood="{{a.blood}}" data-area="{{a.area}}" data-soon="{{1 if a.due<=soon else 0}}" data-none="{{1 if not a.booked else 0}}">
@@ -53,7 +54,7 @@
 <div class="between stats"><b>{{a.units}} unit{{'s' if a.units!=1}} requested</b><span>{{a.booked}} booked</span></div>
 {% if slots and slots[0][:10]<=a.due %}<button class="soft" data-open="{{'booking' if g.user else 'login'}}" data-next="{{a.id}}" data-due="{{a.due}}" data-full="{{full[a.area]|join(',')}}" data-title="{{a.blood}} · {{centres[a.area]}}, {{a.area}}">Book a visit {{icon('arrow')}}</button>{% else %}No more times today{% endif %}
 </article>{% endfor %}</div>
-<div id="empty" hidden><h3>No requests match your filters</h3><button class="outline" id="reset">Clear filters</button></div>
+<div id="empty" hidden><h3>No matching requests</h3><button class="outline" id="reset">Clear filters</button></div>
 </section>
 {% if g.user %}
 <dialog id="request">{{close()}}<h2>Request blood</h2><p>Staff review each request before it appears on the board. Use fictional details only.</p>
@@ -65,8 +66,8 @@
 {{form('book')}}<input type="hidden" name="id"><label>Visit time<select required name="slot">{% for slot in slots %}<option value="{{slot}}">{{slot[:10]|pretty}} · {{slot[11:]}}</option>{% endfor %}</select></label><button id="confirmVisit">Confirm booking</button></form></dialog>
 {% endif %}
 {% else %}
-<section class="work"><div class="eyebrow">{{g.user.name}} · Practice network</div><h2>{{'Staff desk' if page=='desk' else 'My activity'}}</h2>
-{% if page=='desk' %}<div class="row"><a href="#requests">Requests</a><a href="#visits">Visits</a><a href="#stock">Stock ledger</a></div>{% endif %}
+<section class="work"><div class="eyebrow">{{g.user.name}} · Test network</div><h2>{{'Staff desk' if page=='desk' else 'My activity'}}</h2>
+{% if page=='desk' %}<div class="row"><a href="#requests">Requests</a><a href="#visits">Visits</a><a href="#stock">Stock ledger</a><button data-open="pause">Manage times</button></div>{% endif %}
 {% for title,items in [('Requests',requests),('Visits',visits)] %}
 <h3 id="{{title|lower}}">{{title}}</h3>
 {% for a in items %}<div class="item"><strong>{{a.blood}}</strong>
@@ -83,6 +84,10 @@
 {{form('',a.id)}}{% if page=='desk' and a.slot<=stamp %}<button name="action" value="complete">Attended</button> <button class="outline" name="action" value="missed">Missed</button>{% else %}<button class="plain" name="action" value="cancel" data-confirm="Cancel this visit?">Cancel visit</button>{% endif %}</form>
 {% endif %}{% endif %}</div></div>{% else %}<p>No {{title|lower}} yet. <a href="/">Explore the board</a></p>{% endfor %}{% endfor %}
 {% if page=='desk' %}
+<dialog id="pause">{{close()}}<h2>Pause bookings</h2><p>Stop new bookings for one time. Existing appointments stay in place.</p>{{form('pause')}}<label>Area<select name="area">{% for area in centres %}<option>{{area}}</option>{% endfor %}</select></label>
+<label>Date<input required type="date" name="day" min="{{today}}" max="{{limit}}"></label><label>Time in Bengaluru<select name="hour">{% for hour in hours %}<option>{{hour}}</option>{% endfor %}</select></label><button>Pause time</button></form></dialog>
+{% if pauses %}<h3>Paused times</h3>{% for pause in pauses %}<div class="item">{{pause.area}} · {{pause.slot}} IST {{form('resume',pause.id)}}<button>Reopen</button></form></div>{% endfor %}{% endif %}
+<details><summary>Recent staff and donor actions</summary>{% for h in history %}<p>{{h.at}} UTC · {{h.name}} · {{h.event}} · #{{h.target}}</p>{% else %}No changes yet.{% endfor %}</details>
 <h3 id="stock">Central stock ledger</h3><p>Practice inventory only. Visits never add stock automatically.</p>
 <div class="totals">{% for b in groups %}<div>{{b}}<h3>{{lots|selectattr('blood','equalto',b)|selectattr('expires','ge',today)|sum(attribute='units')}}</h3></div>{% endfor %}</div>
 <div class="row">{% for action in ['receive','issue'] %}
@@ -94,9 +99,9 @@
 {% for l in lots %}<p>Lot {{l.id}} · {{l.blood}} · {{l.units}} units · {{l.expires}} <b>{{'Expired' if l.expires<today else 'Expires soon' if l.expires<=week}}</b></p>{% else %}No lots recorded.{% endfor %}
 <details><summary>Recent movements</summary>{% for m in log %}<p>{{m.recorded}} UTC · Lot {{m.lot}} · {{m.blood}} · {{'%+d'|format(m.change)}} units</p>{% else %}No movements yet.{% endfor %}</details>
 {% endif %}</section>{% endif %}
-<footer>Practice only · Fictional centres and requests. Use sample data. For urgent help, contact a hospital directly.</footer></main>
+<dialog id="explore"><button type="button" class="x" aria-label="Close" data-close>×</button><h2>Explore Bengaluru</h2><p>Pick an area to see its requests. Use the bookmark on a request to save its neighbourhood on this device.</p><div id="districts"></div></dialog><footer>Practice only · Fictional centres and requests. Use sample data. For urgent help, contact a hospital directly.</footer></main>
 <dialog id="help">{{close()}}<h2>How it works</h2><h3>1. Find a request</h3><p>Choose an area and blood group to narrow the board.</p><h3>2. Book a visit</h3><p>Sign in, choose a time and check My activity for changes.</p><h3>3. Track your request</h3><p>Requests appear after staff approval. Closing one cancels upcoming appointments.</p></dialog>
-{% for id,title in [('login','Sign in'),('register','Join BloodBridge')] %}
+{% for id,title in [('login','Sign in'),('register','Join NammaPulse')] %}
 <dialog id="{{id}}">{{close()}}<h2>{{title}}</h2><p>Practice only. Use a fictional username and a unique test password.</p>{{form('login' if id=='login' else 'register',route='/account')}}<input type="hidden" name="next">
 <label>Username<input name="name" autocomplete="username" required pattern="[a-zA-Z0-9_]{3,24}" placeholder="Letters, numbers or underscores"></label>
 <label>Password<input type="password" name="password" autocomplete="{{'current-password' if id=='login' else 'new-password'}}" minlength="12" maxlength="128" placeholder="At least 12 characters" required></label>

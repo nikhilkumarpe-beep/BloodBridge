@@ -23,7 +23,19 @@ jobs:
           node --check static/js/script.js
           node --check static/js/interactivity.js
           node --check portal/assets/main.js
+          node --check portal/assets/explore.js
       - name: Check coordination and inventory
         run: |
           python -m pip install -r requirements.txt
           python -m unittest -v test_portal test_inventory_demo
+      - name: Exercise team container and HTTPS configuration
+        run: |
+          export BRIDGE_SECRET=$(openssl rand -hex 32)
+          export BRIDGE_STAFF_PASSWORD=$(openssl rand -hex 18)
+          export HOSTNAME_PUBLIC=demo.example.org
+          docker compose config --quiet
+          docker compose build portal
+          docker compose run --rm --no-deps https caddy validate --config /etc/caddy/Caddyfile
+          docker compose up -d --wait --wait-timeout 90 portal
+          docker compose exec -T portal python backup.py /data/team.sqlite3 /tmp/check.sqlite3
+          docker compose down -v

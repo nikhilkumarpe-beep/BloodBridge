@@ -131,3 +131,103 @@ class PortalTests(unittest.TestCase):
                 c, "login", "/account", name="coordinator", password="local_test_pass"
             )
             self.assertEqual(c.get("/?page=desk").status_code, 200)
+
+    def test_pause_rechecks_stale_form_and_keeps_existing_visits(self):
+        data = dict(area="Jayanagar", day=self.day, hour="09:00")
+        self.assertEqual(self.post(self.donor, "pause", **data).status_code, 403)
+        self.post(self.donor, "book", id=1, slot=self.slot)
+        self.post(self.staff, "pause", desk=1, **data)
+        self.assertIn(self.slot.encode(), self.donor.get("/").data)
+        self.assertEqual(self.sql("select state from visits"), "Booked")
+        self.post(self.donor, "cancel", id=1)
+        self.post(self.donor, "book", id=1, slot=self.slot)
+        self.assertEqual(self.sql("select count(*) from visits"), 1)
+        self.post(self.staff, "resume", id=1)
+        self.post(self.donor, "book", id=1, slot=self.slot)
+        self.assertEqual(self.sql("select count(*) from visits"), 2)
+
+    def test_logout_revokes_copied_cookie(self):
+        old = self.staff.get_cookie("session").value
+        self.post(self.staff, "logout", "/account")
+        self.staff.set_cookie("session", old)
+        self.assertEqual(self.staff.get("/?page=desk").status_code, 403)
+
+    def test_restore_snapshot(self):
+        from backup import snapshot
+
+        backup = self.path.with_name("snapshot.db")
+        self.post(self.donor, "book", id=1, slot=self.slot)
+        snapshot(self.path, backup)
+        with self.assertRaises(FileExistsError):
+            snapshot(self.path, backup)
+        with closing(connect(backup)) as db:
+            self.assertEqual(
+                db.execute("SELECT state FROM visits").fetchone()[0], "Booked"
+            )
+            self.assertEqual(db.execute("SELECT count(*) FROM logins").fetchone()[0], 0)
+        self.assertEqual(
+            create_app(backup, True).test_client().get("/readyz").status_code, 200
+        )
+
+    def test_health_no_session(self):
+        for endpoint in ("/healthz", "/readyz"):
+            r = self.app.test_client().get(endpoint)
+            self.assertEqual(r.status_code, 200)
+            self.assertNotIn("Set-Cookie", r.headers)
+
+    def test_competing_users_last_seat(self):
+        clients = []
+        for i in range(8):
+            c = self.app.test_client()
+            c.get("/")
+            self.post(
+                c,
+                "register",
+                "/account",
+                name=f"volunteer{i}",
+                password="example_pass_12",
+            )
+            clients.append(c)
+        with ThreadPoolExecutor(max_workers=8) as pool:
+            responses = list(
+                pool.map(lambda c: self.post(c, "book", id=1, slot=self.slot), clients)
+            )
+        self.assertTrue(all(r.status_code == 200 for r in responses))
+        self.assertEqual(
+            self.sql("SELECT COUNT(*) FROM visits WHERE state='Booked'"), 3
+        )
+
+    def test_custom_directory_is_locked_to_database(self):
+        config = self.path.with_name("centres.json")
+        config.write_text('{"South":"Example Centre"}')
+        with patch.dict(
+            os.environ,
+            BRIDGE_SECRET="x" * 48,
+            BRIDGE_STAFF_PASSWORD="practice_user_45",
+            PULSE_CENTRES=str(config),
+        ):
+            path = self.path.with_name("custom.db")
+            c = create_app(path, False).test_client()
+            self.assertIn(b"South", c.get("/").data)
+            config.write_text('{"South":"Different Centre"}')
+            with self.assertRaises(RuntimeError):
+                create_app(path, False)
+
+    def test_reverse_proxy_rejects_missing_client_header(self):
+        with patch.dict(
+            os.environ,
+            BRIDGE_SECRET="x" * 48,
+            BRIDGE_STAFF_PASSWORD="practice_user_45",
+            PULSE_CADDY="1",
+        ):
+            c = create_app(self.path.with_name("proxy.db"), False).test_client()
+            c.get("/")
+            with c.session_transaction() as session:
+                form = dict(csrf=session["csrf"], action="login")
+            self.assertEqual(c.post("/account", data=form).status_code, 400)
+            self.assertEqual(
+                c.post(
+                    "/account", data=form, headers={"X-Pulse-Client": "192.0.2.5"}
+                ).status_code,
+                302,
+            )

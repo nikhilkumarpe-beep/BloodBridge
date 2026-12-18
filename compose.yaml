@@ -1,0 +1,32 @@
+services:
+  portal:
+    build: .
+    restart: unless-stopped
+    environment:
+      PULSE_CADDY: "1"
+      BRIDGE_SECRET: ${BRIDGE_SECRET:?Set a random session secret}
+      BRIDGE_STAFF_PASSWORD: ${BRIDGE_STAFF_PASSWORD:?Provide the first coordinator password}
+    volumes:
+      - records:/data
+    read_only: true
+    tmpfs: [/tmp]
+    security_opt:
+      - no-new-privileges:true
+    cap_drop: [ALL]
+  https:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports: ["80:80", "443:443"]
+    environment:
+      HOSTNAME_PUBLIC: ${HOSTNAME_PUBLIC:?Set your DNS hostname}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - certificates:/data
+      - config:/config
+    depends_on:
+      portal:
+        condition: service_healthy
+volumes:
+  records:
+  certificates:
+  config:

@@ -1,6 +1,6 @@
-"""BloodBridge donor coordination portal."""
+"""NammaPulse donor coordination portal."""
 
-import os, re, secrets, sqlite3, time
+import ipaddress, json, hashlib, os, re, secrets, sqlite3, time
 from pathlib import Path
 from contextlib import closing
 from datetime import datetime, timedelta, timezone, date
@@ -26,6 +26,15 @@ CREATE TABLE IF NOT EXISTS appeals(id INTEGER PRIMARY KEY, owner INTEGER REFEREN
 CREATE TABLE IF NOT EXISTS visits(id INTEGER PRIMARY KEY, donor INTEGER REFERENCES users, appeal INTEGER REFERENCES appeals, slot TEXT, state TEXT DEFAULT 'Booked');
 CREATE UNIQUE INDEX IF NOT EXISTS one_booking ON visits(donor) WHERE state='Booked';
 CREATE TABLE IF NOT EXISTS attempts(ip TEXT, at REAL);
+CREATE TABLE IF NOT EXISTS logins(digest TEXT PRIMARY KEY, uid INTEGER NOT NULL REFERENCES users, expires REAL NOT NULL);
+CREATE INDEX IF NOT EXISTS login_expiry ON logins(expires);
+CREATE INDEX IF NOT EXISTS visit_slots ON visits(slot, state, appeal);
+CREATE INDEX IF NOT EXISTS visit_totals ON visits(appeal, state, slot);
+CREATE INDEX IF NOT EXISTS board_by_date ON appeals(status, due);
+CREATE INDEX IF NOT EXISTS user_requests ON appeals(owner);
+CREATE INDEX IF NOT EXISTS login_attempts ON attempts(ip,at);
+CREATE INDEX IF NOT EXISTS attempts_expiry ON attempts(at);
+CREATE TABLE IF NOT EXISTS pauses(id INTEGER PRIMARY KEY,area TEXT NOT NULL,slot TEXT NOT NULL,UNIQUE(area,slot));
 CREATE TABLE IF NOT EXISTS history(actor INTEGER, event TEXT, target INTEGER, at TEXT DEFAULT CURRENT_TIMESTAMP);
 """
 )
@@ -42,9 +51,27 @@ def connect(path):
     return db
 
 
+def digest(token):
+    return hashlib.sha256(token.encode()).hexdigest()
+
+
 def create_app(path=None, demo=None):
     app = Flask(__name__, template_folder="portal", static_folder="portal/assets")
     demo = os.getenv("BRIDGE_MODE", "local") == "local" if demo is None else demo
+    centres = CENTRES
+    settings = os.getenv("PULSE_CENTRES")
+    if not demo and settings:
+        centres = json.loads(Path(settings).read_text(encoding="utf-8"))
+        if (
+            not isinstance(centres, dict)
+            or not 1 <= len(centres) <= 100
+            or not all(
+                isinstance(x, str) and x.strip() == x and 1 <= len(x) <= 100
+                for pair in centres.items()
+                for x in pair
+            )
+        ):
+            raise RuntimeError("PULSE_CENTRES must map area names to centre names.")
     key = os.getenv("BRIDGE_SECRET") or (secrets.token_hex(32) if demo else "")
     if len(key) < 32:
         raise RuntimeError(
@@ -66,15 +93,27 @@ def create_app(path=None, demo=None):
     )
     path.parent.mkdir(exist_ok=True, parents=True)
     with closing(connect(path)) as db, db:
+        db.execute("PRAGMA journal_mode=WAL")
         db.executescript(DDL)
         db.execute("BEGIN IMMEDIATE")
         db.execute("CREATE TABLE IF NOT EXISTS environment(mode INTEGER)")
+        db.execute(
+            "CREATE TABLE IF NOT EXISTS directory(area TEXT PRIMARY KEY,centre TEXT NOT NULL)"
+        )
+        old = dict(db.execute("SELECT area,centre FROM directory").fetchall())
+        if not old and db.execute("SELECT 1 FROM appeals").fetchone():
+            old = CENTRES
+        if any(centres.get(area) != name for area, name in old.items()):
+            raise RuntimeError(
+                "Changing existing centre identities requires a reviewed data migration."
+            )
+        db.executemany("INSERT OR IGNORE INTO directory VALUES(?,?)", centres.items())
         if not db.execute("SELECT 1 FROM environment").fetchone():
             db.execute("INSERT INTO environment VALUES(?)", (demo,))
             if demo:
                 db.execute("INSERT INTO users VALUES(1,'coordinator','',1)")
                 db.execute("INSERT INTO users VALUES(2,'volunteer','',0)")
-                for i, area in enumerate(CENTRES):
+                for i, area in enumerate(centres):
                     db.execute(
                         "INSERT INTO appeals(owner,area,blood,units,due,status) VALUES(1,?,?,?,?,'Open')",
                         (
@@ -99,9 +138,26 @@ def create_app(path=None, demo=None):
         if db.execute("SELECT mode FROM environment").fetchone()[0] != demo:
             raise RuntimeError("Use separate databases for practice and team mode")
 
+    @app.get("/healthz")
+    def health():
+        return {"status": "ok"}
+
+    @app.get("/readyz")
+    def ready():
+        with closing(connect(path)) as db:
+            db.execute("SELECT id FROM appeals LIMIT 1")
+            db.execute("BEGIN IMMEDIATE")
+            db.rollback()
+        return {"status": "ready"}
+
+    @app.errorhandler(sqlite3.OperationalError)
+    def busy(error):
+        app.logger.exception("Storage unavailable")
+        return "Storage unavailable. Retry shortly.", 503, {"Retry-After": "5"}
+
     @app.before_request
     def start():
-        if request.endpoint == "static":
+        if request.endpoint in ("static", "health", "ready"):
             return
         if request.method == "POST" and (
             not session.get("csrf") or request.form.get("csrf") != session["csrf"]
@@ -109,9 +165,17 @@ def create_app(path=None, demo=None):
             abort(400, "Session changed. Reload the page and try again.")
         session.setdefault("csrf", secrets.token_hex(24))
         g.db = connect(path)
+        g.sid = digest(session.get("sid", ""))
         g.user = g.db.execute(
-            "SELECT id,name,staff FROM users WHERE id=?", (session.get("uid"),)
+            """SELECT id,name,staff FROM users JOIN logins ON users.id=logins.uid
+               WHERE logins.digest=? AND logins.expires>?""",
+            (g.sid, time.time()),
         ).fetchone()
+        if session.get("sid") and not g.user:
+            session.clear()
+            session["csrf"] = secrets.token_hex(24)
+            if request.method == "POST":
+                abort(403)
 
     @app.teardown_request
     def finish(error):
@@ -125,9 +189,13 @@ def create_app(path=None, demo=None):
                 "Content-Security-Policy": "default-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'",
                 "X-Content-Type-Options": "nosniff",
                 "Referrer-Policy": "no-referrer",
+                "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+                "X-Frame-Options": "DENY",
                 "Cache-Control": "private, no-store",
             }
         )
+        if not demo:
+            response.headers["Strict-Transport-Security"] = "max-age=31536000"
         return response
 
     @app.get("/")
@@ -150,11 +218,15 @@ def create_app(path=None, demo=None):
                 FROM appeals a WHERE status='Open' AND due>=? ORDER BY due,id""",
                 (stamp, today.isoformat()),
             ).fetchall()
-            full = {area: [] for area in CENTRES}
+            full = {area: [] for area in centres}
             for row in db.execute(
                 """SELECT a.area,v.slot FROM visits v JOIN appeals a ON a.id=v.appeal
                   WHERE v.state='Booked' AND v.slot>? GROUP BY a.area,v.slot HAVING COUNT(*)>=3""",
                 (stamp,),
+            ):
+                full[row["area"]].append(row["slot"])
+            for row in db.execute(
+                "SELECT area,slot FROM pauses WHERE slot>?", (stamp,)
             ):
                 full[row["area"]].append(row["slot"])
             data["full"] = full
@@ -179,6 +251,13 @@ def create_app(path=None, demo=None):
                 args,
             ).fetchall()
             if page == "desk":
+                data["pauses"] = db.execute(
+                    "SELECT * FROM pauses WHERE slot>? ORDER BY slot", (stamp,)
+                ).fetchall()
+                data["hours"] = SLOTS
+                data["history"] = db.execute(
+                    "SELECT h.*,u.name FROM history h JOIN users u ON h.actor=u.id ORDER BY h.rowid DESC LIMIT 30"
+                ).fetchall()
                 data["lots"] = db.execute(
                     "SELECT * FROM lots WHERE units>0 ORDER BY expires"
                 ).fetchall()
@@ -189,7 +268,7 @@ def create_app(path=None, demo=None):
             "board.html",
             page=page,
             demo=demo,
-            centres=CENTRES,
+            centres=centres,
             groups=GROUPS,
             today=str(today),
             stamp=stamp,
@@ -206,13 +285,29 @@ def create_app(path=None, demo=None):
         action = f.get("action")
         uid = None
         if action == "logout":
+            with g.db:
+                g.db.execute("DELETE FROM logins WHERE digest=?", (g.sid,))
             session.clear()
+            return redirect("/")
+        if action not in ("login", "register", "staff", "donor"):
+            abort(400)
+        if not demo and action in ("staff", "donor"):
             return redirect("/")
         if demo and action in ("staff", "donor"):
             uid = 1 if action == "staff" else 2
         else:
             name = f.get("name", "").strip().lower()
             pw = f.get("password", "")
+            client_ip = request.remote_addr
+            if not demo and os.getenv("PULSE_CADDY") == "1":
+                try:
+                    client_ip = str(
+                        ipaddress.ip_address(request.headers.get("X-Pulse-Client", ""))
+                    )
+                except ValueError:
+                    abort(400)
+            if len(pw) > 128 or len(name) > 24:
+                abort(400)
             db = g.db
             with db:
                 db.execute("BEGIN IMMEDIATE")
@@ -220,14 +315,14 @@ def create_app(path=None, demo=None):
                 if (
                     db.execute(
                         "SELECT COUNT(*) FROM attempts WHERE ip=?",
-                        (request.remote_addr,),
+                        (client_ip,),
                     ).fetchone()[0]
                     >= 20
                 ):
                     abort(429)
                 db.execute(
                     "INSERT INTO attempts VALUES(?,?)",
-                    (request.remote_addr, time.time()),
+                    (client_ip, time.time()),
                 )
             if action == "register":
                 if (
@@ -256,7 +351,16 @@ def create_app(path=None, demo=None):
         if uid:
             session.clear()
             session.permanent = True
-            session["uid"] = uid
+            session["sid"] = secrets.token_urlsafe(32)
+            with g.db:
+                g.db.execute(
+                    "DELETE FROM logins WHERE digest=? OR expires<=?",
+                    (g.sid, time.time()),
+                )
+                g.db.execute(
+                    "INSERT INTO logins VALUES(?,?,?)",
+                    (digest(session["sid"]), uid, time.time() + 28800),
+                )
             if uid == 1:
                 return redirect("/?page=desk")
             if f.get("next") == "request":
@@ -277,6 +381,12 @@ def create_app(path=None, demo=None):
         dest = "/?page=desk" if staff and f.get("desk") else "/?page=activity"
         today = now().date()
         stamp = now().strftime("%Y-%m-%d %H:%M")
+        if action in ("receive", "issue", "request") and not re.fullmatch(
+            r"[a-zA-Z0-9_-]{1,80}", f.get("token", "")
+        ):
+            if action in ("receive", "issue") and not staff:
+                abort(403)
+            abort(400)
         try:
             if action in ("receive", "issue"):
                 if not staff:
@@ -294,9 +404,47 @@ def create_app(path=None, demo=None):
                 with db:
                     db.execute("BEGIN IMMEDIATE")
                     target = f.get("id", type=int)
-                    if action == "request":
+                    if action in ("pause", "resume"):
+                        if not staff:
+                            abort(403)
+                        if action == "pause":
+                            day = date.fromisoformat(f["day"])
+                            slot = f"{day} {f['hour']}"
+                            if (
+                                f["area"] not in centres
+                                or f["hour"] not in SLOTS
+                                or slot <= stamp
+                                or day > today + timedelta(days=30)
+                            ):
+                                raise ValueError(
+                                    "Pick a future time in the next 30 days."
+                                )
+                            target = db.execute(
+                                "INSERT INTO pauses(area,slot) VALUES(?,?)",
+                                (f["area"], slot),
+                            ).lastrowid
+                            msg = (
+                                "New bookings paused. Existing visits remain scheduled."
+                            )
+                        else:
+                            if not db.execute(
+                                "DELETE FROM pauses WHERE id=?", (target,)
+                            ).rowcount:
+                                abort(404)
+                            msg = "Time reopened."
+                    elif action == "request":
                         if (
-                            f["area"] not in CENTRES
+                            db.execute(
+                                "SELECT COUNT(*) FROM appeals WHERE owner=? AND status='Pending' AND due>=?",
+                                (uid, str(today)),
+                            ).fetchone()[0]
+                            >= 5
+                        ):
+                            raise ValueError(
+                                "You already have five requests awaiting review."
+                            )
+                        if (
+                            f["area"] not in centres
                             or f["blood"] not in GROUPS
                             or not 1 <= int(f["units"]) <= 20
                             or not today
@@ -364,6 +512,13 @@ def create_app(path=None, demo=None):
                             ):
                                 raise ValueError(
                                     "Choose an available future time before the deadline."
+                                )
+                            if db.execute(
+                                "SELECT 1 FROM pauses WHERE area=? AND slot=?",
+                                (a["area"], slot),
+                            ).fetchone():
+                                raise ValueError(
+                                    "This centre paused bookings for that time. Pick another time."
                                 )
                             if (
                                 db.execute(

@@ -41,38 +41,3 @@ if (start) {
     ?.click();
   history.replaceState(null, "", "/");
 }
-if (find("#board")) {
-  let filter = "";
-  const area = find("#area"),
-    group = find("#group");
-  function refresh() {
-    let count = 0;
-    for (const card of all("article")) {
-      const data = card.dataset;
-      card.hidden = !!(
-        (area.value && data.area !== area.value) ||
-        (group.value && data.blood !== group.value) ||
-        (filter && data[filter] !== "1")
-      );
-      if (!card.hidden) count++;
-    }
-    find("#count").textContent = count;
-    find("#empty").hidden = count > 0;
-  }
-  area.onchange = group.onchange = refresh;
-  all("[data-filter]").forEach(
-    (button) =>
-      (button.onclick = () => {
-        filter = button.dataset.filter;
-        all("[data-filter]").forEach((item) =>
-          item.setAttribute("aria-pressed", item === button),
-        );
-        refresh();
-      }),
-  );
-  find("#reset").onclick = () => {
-    group.value = area.value = "";
-    find("[data-filter]").click();
-  };
-  refresh();
-}

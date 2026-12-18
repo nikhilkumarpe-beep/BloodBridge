@@ -1,14 +1,14 @@
-# BloodBridge
+# NammaPulse
 
 A Bengaluru blood donation coordination app built with Python, Flask, SQLite and vanilla JavaScript. Donors can browse open requests without publishing contact details. Staff review requests, manage visits and record inventory movements.
 
 **Practice environment only.** All six centres are fictional. Use sample data. A booking is a visit, never a guarantee of blood availability, eligibility or compatibility. No messages are sent to donors or hospitals.
 
-![BloodBridge request board](docs/board.png)
+![NammaPulse request board](docs/board.jpg)
 
 ## Run on Windows
 
-Install Python 3.11 or 3.12, extract the ZIP and double-click **Start-BloodBridge.cmd**. First launch downloads dependencies into a local environment. Keep the window open while using the app. Press Ctrl+C to stop.
+Install Python 3.11 or 3.12, extract the ZIP and double-click **Start-NammaPulse.cmd**. First launch downloads dependencies into a local environment. Keep the window open while using the app. Press Ctrl+C to stop.
 
 On macOS or Linux, run these commands from the project folder.
 
@@ -53,3 +53,16 @@ docker run --rm -p 127.0.0.1:8000:8000 -v bridge-data:/data -e BRIDGE_SECRET -e 
 ~~~
 
 Keep the proxy private. Secure cookies require browser-facing HTTPS. Apply rate limits at the proxy as well. This project has no verified centre integration, identity verification, external notifications, account recovery or clinical screening. Before any real-world pilot, involve a licensed blood centre, validate schedules and operations, and review privacy, consent, retention, backups, monitoring and security. Do not use it for emergency dispatch or transfusion decisions.
+
+## Operations for a single-host pilot
+
+Use a restricted network for evaluation. Configure DNS and supply HOSTNAME_PUBLIC, BRIDGE_SECRET and BRIDGE_STAFF_PASSWORD outside source control. Run `docker compose up --build -d --wait` to start Caddy and one Waitress container. Caddy terminates HTTPS and overwrites the client IP header. Keep the application port internal with PULSE_CADDY enabled. Public certificate issuance requires reachable DNS and ports 80 and 443. Use a firewall or upstream access control to restrict pilot access. Never use the practice launcher as the server.
+
+- **Availability.** Check /healthz for process health and /readyz for database access and write lock availability. Monitor HTTP 503s. The SQLite WAL files require a local persistent volume. Do not scale this configuration to multiple hosts.
+- **Centre configuration.** To replace samples before the first team launch, mount a UTF-8 JSON object mapping neighbourhood names to reviewed centre names and set PULSE_CENTRES to the mounted path inside the container. One centre per area is supported. A change to existing identities requires a reviewed data migration. The copy and demo labelling deliberately remain in practice mode pending partner approval.
+- **Scheduling.** Choose Staff desk → Manage times to stop new bookings without cancelling existing appointments. The server checks paused times again when saving. Visit records and recent changes are visible to staff.
+- **Recovery.** Run `docker compose exec portal python backup.py /data/team.sqlite3 /data/snapshot-001.sqlite3` with a new filename each time. Snapshots exclude active sessions and login attempts. Move verified snapshots to encrypted off-host storage. For a restore, stop writes, preserve the volume including WAL files, then point a new instance at the restored snapshot on a fresh volume. Verify readiness and record counts before switching traffic. Never remove the data volume during an upgrade.
+- **Session handling.** Signing out invalidates the server-side session. Sessions expire after eight hours. Keep keys out of logs and rotate them after a suspected compromise.
+- **User experience.** Explore areas lists current groups per neighbourhood. Saved areas and layout choices stay in the browser. The time picker excludes full and paused appointments.
+
+The GitHub workflow runs unit and concurrency tests, validates the HTTPS configuration, starts a clean team container and takes a verified snapshot. The CI volume is disposable. The browser demonstration and the server have independent data stores.
