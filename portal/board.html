@@ -25,7 +25,7 @@
 {% macro blood() %}<label>Blood group<select name="blood" required><option value="">Select group</option>{% for b in groups %}<option>{{b}}</option>{% endfor %}</select></label>{% endmacro %}
 {% macro close() %}<button class="x" type="button" aria-label="Close dialog" data-close>×</button>{% endmacro %}
 <body>
-<header><div class="wrap bar"><a class="brand" href="/"><svg viewBox="0 0 40 44" width="34" aria-hidden="true"><path fill="#00786c" d="M20 1C17 7 2 18 2 26A18 18 0 0 0 38 26C38 18 23 7 20 1"/><path fill="none" stroke="white" stroke-width="3" stroke-linejoin="round" d="M0 27H12L17 18L22 34L27 24L30 27H40"/></svg>Namma<span>Pulse</span></a>
+<header><div class="wrap bar"><a class="brand" href="/"><svg viewBox="0 0 40 44" width="34" aria-hidden="true"><path fill="#c11630" d="M20 1C17 7 2 18 2 26A18 18 0 0 0 38 26C38 18 23 7 20 1"/><path fill="none" stroke="white" stroke-width="3" stroke-linejoin="round" d="M0 27H12L17 18L22 34L27 24L30 27H40"/></svg>Namma<span>Pulse</span></a>
 <nav><a class="{{'active' if page=='home'}}" href="/">Home</a><a href="/#board">Requests</a><button class="link" id="areas">Explore areas</button>
 {% if g.user %}<a class="{{'active' if page=='activity'}}" href="/?page=activity">My activity</a>{% if g.user.staff %}<a class="{{'active' if page=='desk'}}" href="/?page=desk">Staff desk</a>{% endif %}{% else %}<button class="link" data-open="help">How it works</button>{% endif %}</nav>
 <div class="row">
@@ -37,9 +37,9 @@
 <section class="hero">
 <div><div class="eyebrow">{{icon('pin')}} Bengaluru <span>•</span> Test network</div>
 <h1>Donate blood<br>in <em>Bengaluru.</em></h1>
-<p>Browse requests by neighbourhood and blood group. Pick a visit that fits your schedule.</p>
-<div class="row"><a class="btn" href="#board">Find a request <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12H21M14 5L21 12L14 19"/></svg></a><button class="outline" data-open="{{'request' if g.user else 'login'}}" data-next="request">{{icon('plus')}} Request blood</button></div>
-</div><img src="/assets/bengaluru.webp" alt="Namma Metro passing Vidhana Soudha at sunset" width="1536" height="1024"></section>
+<p>Find a blood request near you and choose a time to donate at a local centre.</p>
+<div class="row"><a class="btn" href="#board">I want to donate <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12H21M14 5L21 12L14 19"/></svg></a><button class="outline" data-open="{{'request' if g.user else 'login'}}" data-next="request">{{icon('plus')}} Request blood</button></div>
+</div><img src="/assets/donation.webp" alt="A nurse assisting a volunteer during blood donation" width="1536" height="1024"></section>
 <section id="board">
 <div class="between"><h2>Blood requests <span id="count" aria-live="polite">{{cards|length}}</span></h2>
 <div class="row filters"><label>{{icon('pin')}}<select aria-label="Filter by area" id="area"><option value="">All areas</option>{% for area in centres %}<option>{{area}}</option>{% endfor %}</select></label>

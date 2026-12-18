@@ -5,11 +5,11 @@
   font-display: swap;
 }
 :root {
-  --accent: #007668;
-  --ink: #092c37;
+  --accent: #c0162d;
+  --ink: #20222d;
   --grey: #566174;
   --border: #e2e5ec;
-  --tint: #e4f6f1;
+  --tint: #fff0ee;
 }
 * {
   box-sizing: border-box;
@@ -117,7 +117,7 @@ button,
 button:hover,
 .btn:hover {
   transform: translateY(-2px);
-  background: #00534f;
+  background: #9a0a21;
 }
 .outline,
 .plain,
@@ -127,7 +127,7 @@ button:hover,
   color: var(--ink);
 }
 .outline {
-  border-color: #9bcfc7;
+  border-color: #ebc0c0;
   color: var(--accent);
 }
 .plain,
@@ -176,7 +176,7 @@ button:hover,
   }
 }
 .eyebrow {
-  color: #00685d;
+  color: #aa1126;
   background: var(--tint);
   font-weight: 750;
   font-size: 13px;
@@ -601,7 +601,7 @@ summary {
   display: none !important;
 }
 body {
-  background: #f5f8f7;
+  background: #f9f9f9;
 }
 header,
 article,
@@ -626,7 +626,7 @@ nav {
   overflow: hidden;
   position: relative;
   border-radius: 25px;
-  background: #042937;
+  background: linear-gradient(115deg,#920c20,#ce152c 60%);
   color: white;
   margin: 24px 0 0;
   display: flex;
@@ -637,25 +637,15 @@ nav {
   position: absolute;
   inset: 0 0 0 auto;
   height: 100%;
-  width: 67%;
+  width: 55%;
+  clip-path: ellipse(99% 135% at 100% 50%);
   object-fit: cover;
   object-position: 60% 50%;
   z-index: -2;
 }
-.hero:after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  background: linear-gradient(
-    90deg,
-    #042937 33%,
-    #042937df 39%,
-    transparent 64%
-  );
-}
+
 .hero .eyebrow {
-  color: #b0eee4;
+  color: #fff3ed;
   letter-spacing: 0.12em;
   text-transform: uppercase;
   font-size: 11px;
@@ -669,32 +659,32 @@ h1 {
   letter-spacing: -0.055em;
 }
 em {
-  color: #ffc06b;
+  color: #ffffff;
 }
 .hero p {
-  color: #d2e1e2;
+  color: #fff3ef;
   font-size: 16px;
   max-width: 390px;
   margin-bottom: 25px;
 }
 .hero .btn {
-  background: #ffbc65;
-  color: #092b35;
+  background: #ffffff;
+  color: #ac1025;
 }
 .hero .outline {
-  background: #072c37a0;
-  border-color: #b1c6cb99;
+  background: #950c2099;
+  border-color: #ffffffaa;
   color: white;
 }
 .hero .outline:hover {
-  background: #145260;
+  background: #840619;
 }
 .hero .row > * {
   font-size: 15px;
   padding: 13px 20px;
 }
 .hero .btn:hover {
-  background: #ffcf8e;
+  background: #ffe7de;
 }
 #board {
   border: 0;
@@ -720,7 +710,7 @@ em {
 .modes button {
   background: white;
   border: 1px solid var(--border);
-  color: #365159;
+  color: #414450;
   font-size: 13px;
 }
 .tools [aria-pressed="true"],
@@ -736,7 +726,7 @@ em {
 }
 .mark {
   background: white;
-  color: #587078;
+  color: #6a6c79;
   padding: 6px;
 }
 .mark:hover,
@@ -762,11 +752,11 @@ article > .between:first-child {
 article strong,
 .item strong {
   border-radius: 13px;
-  background: #e5f4f0;
+  background: #fff0ee;
   font-size: 21px;
 }
 article .soft {
-  background: #e8f6f3;
+  background: #fff2ef;
 }
 article .soft:hover {
   background: var(--accent);
@@ -778,11 +768,11 @@ article .soft:hover {
 #districts button {
   justify-content: space-between;
   color: var(--ink);
-  background: #eff6f5;
+  background: #faf5f4;
   font-size: 14px;
 }
 #districts button:hover {
-  background: #d1ece6;
+  background: #fee4df;
 }
 #districts span {
   color: var(--accent);
@@ -808,7 +798,7 @@ button:disabled {
 button:focus-visible,
 a:focus-visible,
 select:focus-visible {
-  outline: 3px solid #ee9c3e;
+  outline: 3px solid #e2523f;
   outline-offset: 2px;
 }
 .compact {
@@ -864,34 +854,26 @@ select:focus-visible {
     padding: 12px 15px;
     font-size: 14px;
   }
-  .hero:after {
-    background: linear-gradient(
-      90deg,
-      #042937 33%,
-      #042937e0 44%,
-      transparent 74%
-    );
-  }
+  
 }
 @media (max-width: 800px) {
   .hero {
     display: block;
     text-align: left;
-    padding: 28px 24px 36vw;
+    padding: 28px 24px calc(61vw + 26px);
     margin-top: 10px;
     min-height: 0;
   }
   .hero img {
     inset: auto 0 0;
     width: 100%;
-    height: 47vw;
+    height: auto;
+    clip-path:ellipse(105% 99% at 50% 100%);
     object-position: 55% 55%;
     margin: 0;
     max-width: none;
   }
-  .hero:after {
-    background: linear-gradient(0deg, transparent 24vw, #042937 47vw);
-  }
+  
   .hero p {
     margin: 0 0 18px;
     max-width: 430px;
@@ -936,7 +918,7 @@ select:focus-visible {
   }
   .hero {
     border-radius: 18px;
-    padding: 23px 17px 40vw;
+    padding: 23px 17px calc(62vw + 20px);
   }
   .hero .row > * {
     padding: 11px 10px;
@@ -965,3 +947,5 @@ select:focus-visible {
     min-width: 126px;
   }
 }
+
+@media(min-width:801px) and (max-width:1000px){.hero img{width:51%;object-position:69% center}.hero p{max-width:320px}.hero .row>*{font-size:13px;padding:11px}}
