@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>BloodBridge · Bengaluru</title>
+<link rel="stylesheet" href="/assets/main.css"><script defer src="/assets/main.js"></script>
+</head>
+{% macro icon(name) %}<svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="{{ {
+'pin':'M20 10Q20 15 12 22Q4 15 4 10A8 8 0 1 1 20 10M15 10A3 3 0 1 1 9 10A3 3 0 1 1 15 10',
+'heart':'M12 21L3 12C-2 5 7 0 12 6C17 0 26 5 21 12Z',
+'arrow':'M4 12H20M14 6L20 12L14 18',
+'drop':'M12 2Q5 11 5 15A7 7 0 0 0 19 15Q19 11 12 2Z',
+'date':'M3 5H21V21H3ZM7 3V8M17 3V8M3 11H21',
+'plus':'M12 4V20M4 12H20',
+'user':'M16 7A4 4 0 1 1 8 7A4 4 0 1 1 16 7M4 21Q4 14 12 14Q20 14 20 21',
+'pulse':'M1 12H7L10 4L14 20L17 12H23'
+}[name] }}"/></svg>{% endmacro %}
+{% macro form(action='',id='',route='/change') %}
+<form method="post" action="{{route}}">
+<input type="hidden" name="csrf" value="{{session.csrf}}">
+<input type="hidden" name="token" value="{{token}}">
+{% if page=='desk' %}<input type="hidden" name="desk" value="1">{% endif %}
+{% if action %}<input type="hidden" name="action" value="{{action}}">{% endif %}
+{% if id %}<input type="hidden" name="id" value="{{id}}">{% endif %}
+{% endmacro %}
+{% macro blood() %}<label>Blood group<select name="blood" required><option value="">Select group</option>{% for b in groups %}<option>{{b}}</option>{% endfor %}</select></label>{% endmacro %}
+{% macro close() %}<button class="x" type="button" aria-label="Close dialog" data-close>×</button>{% endmacro %}
+<body>
+<header><div class="wrap bar"><a class="brand" href="/"><svg viewBox="0 0 36 44" width="33" aria-hidden="true"><path fill="#e52646" d="M18 0C14 7 1 18 1 27A17 17 0 0 0 35 27C35 18 22 7 18 0"/><path fill="white" d="M18 36L9 27C4 20 13 15 18 21C23 15 32 20 27 27Z"/></svg>Blood<span>Bridge</span></a>
+<nav><a class="{{'active' if page=='home'}}" href="/">Home</a><a href="/#board">Find requests</a>
+{% if g.user %}<a class="{{'active' if page=='activity'}}" href="/?page=activity">My activity</a>{% if g.user.staff %}<a class="{{'active' if page=='desk'}}" href="/?page=desk">Staff desk</a>{% endif %}{% else %}<button class="link" data-open="help">How it works</button>{% endif %}</nav>
+<div class="row">
+{% if g.user %}{{form('logout',route='/account')}}<button class="outline">Sign out</button></form>{% else %}<button class="plain" data-open="login">{{icon('user')}} Sign in</button><button data-open="register">Join now</button>{% endif %}
+</div></div></header>
+<main class="wrap">
+{% for category,message in get_flashed_messages(with_categories=true) %}<p role="status" class="notice {{category}}">{{message}}</p>{% endfor %}
+{% if page=='home' %}
+<section class="hero">
+<div><div class="eyebrow">{{icon('pin')}} Bengaluru <span>•</span> Practice network</div>
+<h1>Give blood.<br><em>Give hope.</em></h1>
+<p>Find a donation request near you, choose a time to visit, or ask your community for help.</p>
+<div class="row"><a class="btn" href="#board">{{icon('heart')}} I want to donate</a><button class="outline" data-open="{{'request' if g.user else 'login'}}" data-next="request">{{icon('plus')}} Request blood</button></div>
+</div><img src="/assets/donors.webp" alt="Two volunteers supporting blood donation in Bengaluru" width="1536" height="1024"></section>
+<section id="board">
+<div class="between"><h2>Open requests <span id="count" aria-live="polite">{{cards|length}}</span></h2>
+<div class="row filters"><label>{{icon('pin')}}<select aria-label="Filter by area" id="area"><option value="">All areas</option>{% for area in centres %}<option>{{area}}</option>{% endfor %}</select></label>
+<label>{{icon('drop')}}<select id="group" aria-label="Filter by blood group"><option value="">All blood groups</option>{% for b in groups %}<option>{{b}}</option>{% endfor %}</select></label></div></div>
+<div class="chips"><button aria-pressed="true" data-filter="">All requests</button><button aria-pressed="false" data-filter="soon">Due within 2 days</button><button aria-pressed="false" data-filter="none">No bookings yet</button></div>
+<div class="grid">
+{% for a in cards %}
+<article data-blood="{{a.blood}}" data-area="{{a.area}}" data-soon="{{1 if a.due<=soon else 0}}" data-none="{{1 if not a.booked else 0}}">
+<div class="between"><strong>{{a.blood}}</strong><span class="badge {{'urgent' if a.due<=soon}}">{{icon('date')}} Due {{a.due|pretty}}</span></div>
+<h3>{{centres[a.area]}}</h3><p>{{icon('pin')}} {{a.area}}, Bengaluru</p>
+<div class="between stats"><b>{{a.units}} unit{{'s' if a.units!=1}} requested</b><span>{{a.booked}} booked</span></div>
+{% if slots and slots[0][:10]<=a.due %}<button class="soft" data-open="{{'booking' if g.user else 'login'}}" data-next="{{a.id}}" data-due="{{a.due}}" data-full="{{full[a.area]|join(',')}}" data-title="{{a.blood}} · {{centres[a.area]}}, {{a.area}}">Book a visit {{icon('arrow')}}</button>{% else %}No more times today{% endif %}
+</article>{% endfor %}</div>
+<div id="empty" hidden><h3>No requests match your filters</h3><button class="outline" id="reset">Clear filters</button></div>
+</section>
+{% if g.user %}
+<dialog id="request">{{close()}}<h2>Request blood</h2><p>Staff review each request before it appears on the board. Use fictional details only.</p>
+{{form('request')}}<label>Centre<select required name="area">{% for area,centre in centres.items() %}<option value="{{area}}">{{area}} · {{centre}}</option>{% endfor %}</select></label>
+{{blood()}}<label>Units requested<input required name="units" type="number" value="1" min="1" max="20"></label>
+<label>Needed by<input required name="due" type="date" min="{{today}}" max="{{limit}}"></label><button>Send for review</button></form></dialog>
+<dialog id="booking">{{close()}}<h2>Book a visit</h2><h3 id="summary"></h3>
+<p>Choose a practice appointment in India time. A booking does not confirm eligibility or blood availability.</p>
+{{form('book')}}<input type="hidden" name="id"><label>Visit time<select required name="slot">{% for slot in slots %}<option value="{{slot}}">{{slot[:10]|pretty}} · {{slot[11:]}}</option>{% endfor %}</select></label><button id="confirmVisit">Confirm booking</button></form></dialog>
+{% endif %}
+{% else %}
+<section class="work"><div class="eyebrow">{{g.user.name}} · Practice network</div><h2>{{'Staff desk' if page=='desk' else 'My activity'}}</h2>
+{% if page=='desk' %}<div class="row"><a href="#requests">Requests</a><a href="#visits">Visits</a><a href="#stock">Stock ledger</a></div>{% endif %}
+{% for title,items in [('Requests',requests),('Visits',visits)] %}
+<h3 id="{{title|lower}}">{{title}}</h3>
+{% for a in items %}<div class="item"><strong>{{a.blood}}</strong>
+<div><b>{{centres[a.area]}} · {{a.area}}</b><p>#{{a.id}} · {{a.name}} · {% if title=='Requests' %}{{a.units}} unit(s) · Due {{a.due|pretty}}{% else %}{{a.slot}} IST{% endif %}</p></div>
+<div class="row">
+{% if title=='Requests' %}
+<span class="badge">{{'Expired' if a.status in ['Open','Pending'] and a.due<today else a.status}}</span>
+{% if page=='desk' and a.status=='Pending' and a.due>=today %}
+{{form('',a.id)}}<button name="action" value="approve">Approve</button> <button class="plain" name="action" value="decline">Decline</button></form>
+{% elif a.status in ['Open','Pending'] %}{{form('close',a.id)}}<button class="plain" data-confirm="Close request and cancel future visits?">Close request</button></form>{% endif %}
+{% else %}
+<span class="badge">{{a.state}}</span>
+{% if a.state=='Booked' %}
+{{form('',a.id)}}{% if page=='desk' and a.slot<=stamp %}<button name="action" value="complete">Attended</button> <button class="outline" name="action" value="missed">Missed</button>{% else %}<button class="plain" name="action" value="cancel" data-confirm="Cancel this visit?">Cancel visit</button>{% endif %}</form>
+{% endif %}{% endif %}</div></div>{% else %}<p>No {{title|lower}} yet. <a href="/">Explore the board</a></p>{% endfor %}{% endfor %}
+{% if page=='desk' %}
+<h3 id="stock">Central stock ledger</h3><p>Practice inventory only. Visits never add stock automatically.</p>
+<div class="totals">{% for b in groups %}<div>{{b}}<h3>{{lots|selectattr('blood','equalto',b)|selectattr('expires','ge',today)|sum(attribute='units')}}</h3></div>{% endfor %}</div>
+<div class="row">{% for action in ['receive','issue'] %}
+<button data-open="{{action}}">{{action|capitalize}} stock</button>
+<dialog id="{{action}}">{{close()}}<h2>{{action|capitalize}} stock</h2>{{form(action)}}{{blood()}}<label>Units<input type="number" required min="1" max="500" name="units"></label>
+{% if action=='receive' %}<label>Expiry date<input name="expiry" type="date" min="{{today}}" required></label>{% else %}<p>Uses the earliest unexpired lot first.</p>{% endif %}
+<button>Confirm {{action}}</button></form></dialog>{% endfor %}</div>
+<h3>Remaining lots</h3>
+{% for l in lots %}<p>Lot {{l.id}} · {{l.blood}} · {{l.units}} units · {{l.expires}} <b>{{'Expired' if l.expires<today else 'Expires soon' if l.expires<=week}}</b></p>{% else %}No lots recorded.{% endfor %}
+<details><summary>Recent movements</summary>{% for m in log %}<p>{{m.recorded}} UTC · Lot {{m.lot}} · {{m.blood}} · {{'%+d'|format(m.change)}} units</p>{% else %}No movements yet.{% endfor %}</details>
+{% endif %}</section>{% endif %}
+<footer>Practice only · Fictional centres and requests. Use sample data. For urgent help, contact a hospital directly.</footer></main>
+<dialog id="help">{{close()}}<h2>How it works</h2><h3>1. Find a request</h3><p>Choose an area and blood group to narrow the board.</p><h3>2. Book a visit</h3><p>Sign in, choose a time and check My activity for changes.</p><h3>3. Track your request</h3><p>Requests appear after staff approval. Closing one cancels upcoming appointments.</p></dialog>
+{% for id,title in [('login','Sign in'),('register','Join BloodBridge')] %}
+<dialog id="{{id}}">{{close()}}<h2>{{title}}</h2><p>Practice only. Use a fictional username and a unique test password.</p>{{form('login' if id=='login' else 'register',route='/account')}}<input type="hidden" name="next">
+<label>Username<input name="name" autocomplete="username" required pattern="[a-zA-Z0-9_]{3,24}" placeholder="Letters, numbers or underscores"></label>
+<label>Password<input type="password" name="password" autocomplete="{{'current-password' if id=='login' else 'new-password'}}" minlength="12" maxlength="128" placeholder="At least 12 characters" required></label>
+<button>{{title}}</button></form>
+<button class="link" data-open="{{'register' if id=='login' else 'login'}}">{{'Create an account' if id=='login' else 'Already registered? Sign in'}}</button>
+{% if demo %}<hr><p>Explore with a local practice account</p>{{form(route='/account')}}<input type="hidden" name="next"><button class="outline" name="action" value="donor">Try as donor</button> <button class="outline" name="action" value="staff">Try as staff</button></form>{% endif %}
+</dialog>{% endfor %}
+</body></html>

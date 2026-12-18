@@ -1,0 +1,7 @@
+*
+!requirements.txt
+!run.py
+!team.py
+!inventory_demo.py
+!portal/
+!portal/**
