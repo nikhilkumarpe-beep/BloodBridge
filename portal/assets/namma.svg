@@ -1,0 +1,95 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 740 460" role="img" aria-labelledby="title">
+<title id="title">A blood drop and pulse above Bengaluru’s Vidhana Soudha, UB City and rain trees</title>
+<style>
+.trace{stroke-dasharray:100;animation:draw 2.3s ease-out both}
+.flock{animation:glide 4s ease-out both}
+@keyframes draw{from{stroke-dashoffset:100}to{stroke-dashoffset:0}}
+@keyframes glide{from{transform:translate(-22px,7px)}to{transform:translate(0,0)}}
+@media(prefers-reduced-motion:reduce){.trace,.flock{animation:none}}
+</style>
+<defs>
+ <linearGradient id="haze" x2="0" y2="1"><stop stop-color="#ffe1cf"/><stop offset="1" stop-color="#f8b59d"/></linearGradient>
+ <linearGradient id="ruby" x1=".25" y1="0" x2=".8" y2="1"><stop stop-color="#f83039"/><stop offset="1" stop-color="#b4072c"/></linearGradient>
+ <pattern id="windows" width="10" height="12" patternUnits="userSpaceOnUse"><path fill="#fff1da" d="M1 1h4v7H1z"/></pattern>
+ <pattern id="gallery" width="17" height="39" patternUnits="userSpaceOnUse">
+ <path fill="#f9ba90" d="M0 0h17v39H0z"/><path fill="#96313b" d="M2 34V10Q8 0 15 10v24z"/><path d="M4 33V12Q7 7 11 9V33" fill="#602435"/><path fill="#ffedcd" d="M0 2h2v34H0zM0 36h17v2H0z"/>
+ </pattern>
+ <g id="cupola" stroke="#882639" stroke-linejoin="round">
+ <path fill="#9e2733" d="M-2 0V-7L0-14 2-7V0"/>
+ <path fill="#ffdfb3" d="M-18 19Q-18 4 0 0Q18 4 18 19Z"/>
+ <path d="M-13 19Q-13 7 0 0Q-7 8-6 19M6 19Q7 6 0 0Q14 6 14 19" fill="#e48669" stroke-width=".8"/>
+ <path d="M-20 18H20L17 23H-17Z" fill="#ffedc9"/>
+ <path fill="#db765d" d="M-16 23H16V45H-16z"/>
+ <path d="M-11 42V29q2-6 5 0v13M-2 42V29q2-6 5 0v13M7 42V29q2-6 5 0v13" fill="#742235"/>
+ <path fill="#ffdfad" d="M-21 44H21L17 50H-17Z"/>
+ </g>
+ <g id="tower">
+ <use href="#cupola"/>
+ <path d="M-22 50H22V157H-22Z" fill="#ffe2b4"/>
+ <path fill="url(#gallery)" d="M-17 53H17V154H-17Z"/>
+ <path d="M-24 51H24M-24 77H24M-24 116H24M-24 153H24" stroke="#852539" stroke-width="4"/>
+ <path d="M-24 49H24M-24 75H24M-24 114H24M-24 151H24" stroke="#ffe5be" stroke-width="2"/>
+ </g>
+ <g id="wing">
+ <path d="M0 0H165V97H0Z" fill="url(#gallery)"/>
+ <path d="M0-9H165V0H0Z" fill="#f7af83"/>
+ <path d="M0-7H165M0 0H165M0 38H165M0 77H165" stroke="#8f2837" stroke-width="5"/>
+ <path d="M0-10H165M0-3H165M0 35H165M0 74H165" stroke="#fff0cf" stroke-width="3"/>
+ <path d="M0-14H165" stroke="#af4945" stroke-width="6" stroke-dasharray="2 4"/>
+ </g>
+ <g id="column">
+ <path d="M-7 0H7L5 8H4L6 59H8V64H-8V59H-6L-4 8H-5Z" fill="#ffdbad"/>
+ <path d="M-4 8L-5 58H-1V8M-7 3H7" stroke="#fff3d8" stroke-width="2"/>
+ <path d="M2 9L4 58" stroke="#d78162" stroke-width="2"/>
+ </g>
+ <g id="tree">
+ <path fill="currentColor" d="M-4 0L-2-43L-35-72L-12-58L-23-88L-5-56L1-50L8-98L8-61L34-82L8-53L5-39L9 0Z"/>
+ <path fill="currentColor" d="M-68-80q-15-6 1-14q0-12 18-10q7-14 23-8q9-16 27-9q11-11 29 1q21-3 22 11q24-1 21 12q16 7 8 15q-10 7-24 4q-9 9-32 3q-13 8-32 0q-22 8-34-1q-16 6-26-4"/>
+ </g>
+ <path id="bird" d="M-10-3Q-3-4 0 3Q4-4 12-5" fill="none" stroke="#97273b" stroke-width="2" stroke-linecap="round"/>
+</defs>
+<!-- Distant city and morning sky -->
+<circle cx="420" cy="345" r="292" fill="url(#haze)" opacity=".65"/>
+<path d="M50 358H83V310H102V292H118V310H128V242H153V312H174V272H205V298H218V239H247V306H299V268H339V320H470V255H507V295H530V227H564V300H590V285H656V232H695V270H740V460H50Z" fill="#f2b69e"/>
+<path d="M87 320H113V300H156V290H191V327H232V312H296V275H320V330H546V299H576V244H597V315H682V260H717V302H740V460H87Z" fill="#df8876"/>
+<g fill="#fff5eb" opacity=".9"><path d="M60 197H252Q246 187 220 187Q197 156 172 180Q145 172 131 190Z"/><path d="M476 129H707L650 120Q632 95 603 117Q581 109 568 123Z"/></g>
+<g class="flock"><use href="#bird" x="243" y="114"/><use href="#bird" transform="translate(206 131) scale(.7)"/><use href="#bird" transform="translate(226 150) scale(.6)"/><use href="#bird" transform="translate(510 87) scale(.85)"/><use href="#bird" transform="translate(542 74) scale(.6)"/></g>
+<!-- UB City -->
+<g transform="translate(632 163)" stroke="#b3514a" fill="#ca6555">
+ <path d="M0-35V0M-4 0L0-18L4 0M-10 20V4L0-4L10 4V20M-19 36V16L0 8L19 16V36"/>
+ <path d="M-29 192V46L-21 39V27L0 19L21 27V39L29 46V192Z"/>
+ <path d="M-20 180V32L0 25L20 32V180" fill="url(#windows)"/>
+ <path d="M0 24V183M-26 46L0 36L26 46M-12 30V183M12 30V183" stroke-width="3"/>
+</g>
+<use href="#tree" transform="translate(148 382) scale(.89)" color="#c45c51"/>
+<use href="#tree" transform="translate(676 399) scale(1.2)" color="#b84443"/>
+<!-- The centrepiece echoes the pulse in the wordmark. -->
+<g transform="translate(382 25) scale(.87) translate(-382 -25)"> 
+<path d="M382 25C358 69 302 116 302 159A80 80 0 0 0 462 159C462 116 406 69 382 25Z" fill="url(#ruby)"/>
+<path d="M320 157Q321 137 341 111" fill="none" stroke="#ff8890" stroke-width="6" stroke-linecap="round"/>
+<path class="trace" pathLength="100" d="M302 166H347L359 148L375 194L394 124L410 166H462" fill="none" stroke="#fffaf4" stroke-width="6" stroke-linejoin="round"/>
+</g>
+<!-- Vidhana Soudha -->
+<g transform="translate(382 245)">
+ <use href="#wing" x="-207" y="117"/><use href="#wing" x="42" y="117"/>
+ <use href="#tower" x="-204" y="61"/><use href="#tower" x="204" y="61"/>
+ <use href="#tower" x="-96" y="57"/><use href="#tower" x="96" y="57"/>
+ <use href="#cupola" transform="translate(0 7) scale(2.18 1.92)"/>
+ <path d="M-4 6L-7-4L-5-10L-2-9L0-13L3-9L6-10L7-4L4 6Z" fill="#792738"/>
+ <path d="M-71 94H71V178H-71Z" fill="#762338"/>
+ <path d="M-85 92H85L78 103H-78Z" fill="#ffe3b6" stroke="#92293a" stroke-width="2"/>
+ <path d="M-77 104H77V116H-77Z" fill="#df7b5c"/>
+ <path d="M-69 110H69" stroke="#932735" stroke-dasharray="2 4" stroke-width="5"/>
+ <path d="M-81 117H81" stroke="#ffdfb3" stroke-width="5"/>
+ <g transform="translate(0 120)">
+ <use href="#column" x="-68"/><use href="#column" x="-49"/><use href="#column" x="-30"/><use href="#column" x="-11"/>
+ <use href="#column" x="11"/><use href="#column" x="30"/><use href="#column" x="49"/><use href="#column" x="68"/>
+ </g>
+ <path d="M-77 182H77L117 215H-117Z" fill="#cb674f"/>
+ <path d="M-78 183H78M-83 188H83M-90 193H90M-96 198H96M-102 203H102M-108 208H108M-115 213H115" stroke="#ffe1b4" stroke-width="3"/>
+</g>
+<use href="#tree" transform="translate(119 452) scale(1.12)" color="#8c2837"/>
+<use href="#tree" transform="translate(708 454) scale(1.38)" color="#822437"/>
+<path d="M0 460Q37 436 68 439Q86 418 117 429Q124 403 160 418Q175 399 195 419Q217 415 224 435Q273 430 302 460M461 460Q492 426 519 433Q534 413 550 424Q573 397 595 408Q606 381 637 397Q650 381 674 400Q701 365 740 379V460" fill="#9b3036"/>
+<path d="M33 460Q84 445 121 450Q134 431 168 440Q191 422 203 446Q241 440 267 460M498 460Q523 441 553 445Q570 431 594 434Q609 410 634 425Q661 396 680 418Q710 391 740 403V460" fill="#641d32"/>
+</svg>

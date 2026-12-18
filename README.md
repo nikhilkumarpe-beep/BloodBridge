@@ -37,7 +37,7 @@ Dates use India time. The demo schedule has four times per day with three seats 
 python -m unittest -v test_portal test_inventory_demo
 ~~~
 
-- run.py owns the portal, access checks and SQLite transactions. portal/ holds the templates, locally hosted Manrope font (OFL) and AI-generated donation photograph.
+- run.py owns the portal, access checks and SQLite transactions. portal/ holds the templates, locally hosted Manrope font (OFL) and hand-coded Bengaluru SVG with a reduced-motion setting.
 - The public board shows totals only. Account passwords use Werkzeug password hashing. Forms require session tokens. Team mode requires secure cookies. Login attempts are limited by source address.
 - Booking writes serialize capacity checks with BEGIN IMMEDIATE. Unique indexes protect active visits and request replays. inventory_demo.py provides the transactional lot ledger.
 - Local data lives in instance/practice.sqlite3 and survives restarts. For a fresh simulation stop the app and move that file to a backup location. The original instance/demo.sqlite3 remains separate. Older MySQL scripts and templates are historical and unused by the portal.
