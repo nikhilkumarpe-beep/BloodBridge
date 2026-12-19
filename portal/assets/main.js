@@ -41,3 +41,12 @@ if (start) {
     ?.click();
   history.replaceState(null, "", "/");
 }
+
+const invite = new URLSearchParams(location.search).get("camp");
+if (/^[a-f0-9]{16}$/.test(invite || "")) {
+  const login = find('header [data-open="login"]');
+  if (login) {
+    login.dataset.next = "camp-" + invite;
+    login.click();
+  } else location.replace("/camps.html#" + invite);
+}

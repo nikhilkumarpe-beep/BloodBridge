@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Donation camps · NammaPulse</title>
+    <link rel="stylesheet" href="/assets/main.css" />
+    <link rel="stylesheet" href="/assets/camps.css" />
+    <script defer src="/assets/camps.js"></script>
+  </head>
+  <body>
+    <header>
+      <div class="wrap bar">
+        <a href="/" class="brand"
+          ><svg viewBox="0 0 40 44" width="32" aria-hidden="true">
+            <path
+              fill="#c11630"
+              d="M20 1C17 7 2 18 2 26A18 18 0 0 0 38 26C38 18 23 7 20 1"
+            />
+            <path
+              fill="none"
+              stroke="white"
+              stroke-width="3"
+              d="M0 27H12L17 18L22 34L27 24L30 27H40"
+            /></svg
+          >Namma<span>Pulse</span></a
+        ><a href="/">← Request board</a>
+      </div>
+    </header>
+    <main class="wrap">
+      <div id="intro">
+        <div>
+          <div class="kicker">BENGALURU &nbsp; / &nbsp; PRACTICE NETWORK</div>
+          <h1>Donation camps</h1>
+          <p id="subtitle">
+            Choose a time to arrive at a community blood drive.
+          </p>
+        </div>
+        <div class="row">
+          <button id="switch" hidden class="outline">Donor view</button
+          ><button id="create" hidden>+ New camp</button>
+        </div>
+      </div>
+      <div role="status" id="status"></div>
+      <div class="workspace">
+        <aside>
+          <h3>Camp calendar</h3>
+          <div id="events"></div>
+        </aside>
+        <section id="detail" aria-label="Selected camp"></section>
+      </div>
+      <footer>
+        Practice data only. A check-in records attendance. Only the blood centre
+        can confirm a donation.
+      </footer>
+    </main>
+    <dialog id="new">
+      <button type="button" class="x" aria-label="Close">×</button>
+      <h2>Plan a camp</h2>
+      <p>
+        Four one-hour arrival windows, from 9 am to 1 pm IST. Use a fictional
+        host.
+      </p>
+      <form id="plan">
+        <label
+          >Camp name<input
+            name="name"
+            required
+            minlength="3"
+            maxlength="65"
+            placeholder="Example Tech Park drive"
+        /></label>
+        <label>Neighbourhood<select name="area" id="district"></select></label>
+        <label
+          >Camp date<input type="date" id="day" name="day" required
+        /></label>
+        <label
+          >Seats per hour<input
+            name="capacity"
+            type="number"
+            required
+            min="1"
+            max="100"
+            value="10"
+        /></label>
+        <button>Create camp</button>
+        <p role="alert" id="error"></p>
+      </form>
+    </dialog>
+  </body>
+</html>

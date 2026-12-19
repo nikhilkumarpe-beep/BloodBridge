@@ -1,0 +1,105 @@
+import tempfile
+import unittest
+from concurrent.futures import ThreadPoolExecutor
+from datetime import datetime, timedelta
+from pathlib import Path
+from unittest.mock import patch
+from run import create_app, IST
+
+
+class CampTests(unittest.TestCase):
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.clock = datetime(2026, 12, 19, 8, tzinfo=IST)
+        self.time = patch("run.now", side_effect=lambda: self.clock)
+        self.time.start()
+        self.addCleanup(self.time.stop)
+        self.app = create_app(Path(folder.name) / "campaign.db", True)
+        self.app.testing = True
+        self.staff = self.client("staff")
+        self.donor = self.client("donor")
+        self.other = self.client("register")
+        self.data = dict(
+            name="Campus day", area="Jayanagar", day="2026-12-19", capacity="1"
+        )
+        self.id = ""
+        self.id = self.edit(self.staff, "create", **self.data).json["id"]
+
+    def client(self, role):
+        c = self.app.test_client()
+        token = c.get("/api/camps").json["csrf"]
+        c.post(
+            "/account",
+            data=dict(csrf=token, action=role, name="other", password="Example123456"),
+        )
+        return c
+
+    def edit(self, c, action, **values):
+        csrf = c.get("/api/camps").json["csrf"]
+        return c.post(
+            "/api/camps", data=dict(action=action, csrf=csrf, id=self.id, **values)
+        )
+
+    def record(self, c):
+        return c.get("/api/camps").json["camps"][0]
+
+    def test_authorisation_and_validation(self):
+        self.assertEqual(self.edit(self.donor, "create", **self.data).status_code, 403)
+        self.assertEqual(self.edit(self.donor, "close").status_code, 403)
+        self.assertEqual(
+            self.edit(self.app.test_client(), "book", slot="09:00").status_code, 403
+        )
+        self.assertEqual(self.edit(self.staff, "create", **self.data).status_code, 409)
+        self.assertEqual(
+            self.edit(self.staff, "create", **dict(self.data, capacity=0)).status_code,
+            400,
+        )
+        self.assertEqual(
+            self.donor.post("/api/camps", data={"action": "book"}).status_code, 400
+        )
+
+    def test_race_and_replay(self):
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            codes = list(
+                pool.map(
+                    lambda c: self.edit(c, "book", slot="09:00").status_code,
+                    [self.donor, self.other],
+                )
+            )
+        self.assertEqual(sorted(codes), [200, 409])
+        self.assertEqual(self.record(self.staff)["counts"]["09:00"], [1, 0])
+
+    def test_ticket_isolation(self):
+        self.edit(self.donor, "book", slot="10:00")
+        code = self.record(self.donor)["ticket"]["code"]
+        self.assertIsNone(self.record(self.other)["ticket"])
+        self.assertNotIn(code, self.staff.get("/api/camps").get_data(as_text=True))
+        self.assertEqual(self.edit(self.other, "cancel", code=code).status_code, 409)
+        self.assertEqual(self.edit(self.donor, "book", slot="11:00").status_code, 409)
+        self.assertEqual(self.edit(self.donor, "arrive", code=code).status_code, 403)
+        self.assertEqual(self.edit(self.staff, "arrive", code=code).status_code, 200)
+        self.assertEqual(self.edit(self.staff, "arrive", code=code).status_code, 409)
+        self.assertEqual(self.record(self.staff)["counts"]["10:00"], [1, 1])
+        self.assertEqual(self.record(self.other)["counts"]["10:00"], [1, 0])
+
+    def test_cancel_release_and_close(self):
+        self.edit(self.donor, "book", slot="10:00")
+        code = self.record(self.donor)["ticket"]["code"]
+        self.assertEqual(self.edit(self.donor, "cancel", code=code).status_code, 200)
+        self.assertEqual(self.edit(self.other, "book", slot="10:00").status_code, 200)
+        self.edit(self.staff, "close")
+        self.assertEqual(self.edit(self.donor, "book", slot="11:00").status_code, 409)
+
+    def test_expired(self):
+        self.clock += timedelta(hours=2)
+        self.assertEqual(self.edit(self.donor, "book", slot="09:00").status_code, 409)
+        self.assertEqual(self.edit(self.donor, "book", slot="09:30").status_code, 400)
+
+    def test_invite_redirect(self):
+        visitor = self.app.test_client()
+        csrf = visitor.get("/api/camps").json["csrf"]
+        redirect = visitor.post(
+            "/account", data=dict(csrf=csrf, action="donor", next="camp-" + self.id)
+        )
+        self.assertEqual(redirect.location, "/camps.html#" + self.id)

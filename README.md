@@ -6,6 +6,14 @@ A Bengaluru blood donation coordination app built with Python, Flask, SQLite and
 
 ![NammaPulse request board](docs/board.jpg)
 
+## Run a donation camp
+
+Select **Sign in → Try as staff → Camps → New camp**. Choose a host name, neighbourhood, future date and seats per hour. Use **Copy camp link** to try an invitation in a separate browser session. The four hourly arrival times run from 09:00 to 12:00 IST. The server serializes bookings and rejects full or expired slots.
+
+A signed-in participant can reserve one arrival time per camp and cancel before it starts. On camp day a staff member enters the participant's one-use ticket. **Export CSV** gives hourly capacity, registrations, arrivals and remaining check-ins. Tickets, account names and blood groups are excluded. A check-in never credits inventory.
+
+The hosted browser walkthrough uses fictional numbers and local storage. Its simulated morning clock lets reviewers try both roles any time. Use the Python build to test concurrent users. Each installation serves one organisation with a shared staff role. Keep organisations on separate deployments. The camp schedule and general request board have independent capacity, so do not offer the same resources in both. Review access, venue logistics, privacy and cancellation procedures with a licensed partner before real use.
+
 ## Run on Windows
 
 Install Python 3.11 or 3.12, extract the ZIP and double-click **Start-NammaPulse.cmd**. First launch downloads dependencies into a local environment. Keep the window open while using the app. Press Ctrl+C to stop.
@@ -34,7 +42,7 @@ Dates use India time. The demo schedule has four times per day with three seats 
 ## Engineering and tests
 
 ~~~sh
-python -m unittest -v test_portal test_inventory_demo
+python -m unittest -v test_portal test_inventory_demo test_camps
 ~~~
 
 - run.py owns the portal, access checks and SQLite transactions. portal/ holds the templates, locally hosted Manrope font (OFL) and hand-coded Bengaluru SVG with a reduced-motion setting.

@@ -6,6 +6,7 @@ from contextlib import closing
 from datetime import datetime, timedelta, timezone, date
 from flask import Flask, abort, flash, g, redirect, render_template, request, session
 from werkzeug.security import generate_password_hash, check_password_hash
+import camps
 from inventory_demo import SCHEMA, GROUPS, move
 
 IST = timezone(timedelta(hours=5, minutes=30))
@@ -94,7 +95,7 @@ def create_app(path=None, demo=None):
     path.parent.mkdir(exist_ok=True, parents=True)
     with closing(connect(path)) as db, db:
         db.execute("PRAGMA journal_mode=WAL")
-        db.executescript(DDL)
+        db.executescript(DDL + camps.SCHEMA)
         db.execute("BEGIN IMMEDIATE")
         db.execute("CREATE TABLE IF NOT EXISTS environment(mode INTEGER)")
         db.execute(
@@ -361,6 +362,8 @@ def create_app(path=None, demo=None):
                     "INSERT INTO logins VALUES(?,?,?)",
                     (digest(session["sid"]), uid, time.time() + 28800),
                 )
+            if re.fullmatch(r"camp-[a-f0-9]{16}", f.get("next", "")):
+                return redirect("/camps.html#" + f["next"][5:])
             if uid == 1:
                 return redirect("/?page=desk")
             if f.get("next") == "request":
@@ -588,6 +591,7 @@ def create_app(path=None, demo=None):
     def pretty(value):
         return date.fromisoformat(value).strftime("%d %b")
 
+    camps.install(app, centres, now)
     return app
 
 
