@@ -102,6 +102,19 @@ function demoChange(action, d) {
       };
       c.counts[d.slot][0]++;
     }
+    if (action === "move") {
+      const t = c.ticket;
+      if (!t || t.state !== "Booked" || t.code !== d.code ||
+          t.slot !== d.original || t.slot === d.slot ||
+          !c.counts[d.slot] || c.counts[d.slot][0] >= c.capacity ||
+          [d.slot, t.slot].some(s => c.day < state.today ||
+            (c.day === state.today && s <= state.current))) {
+        throw Error("Time unavailable. Refresh your visit.");
+      }
+      c.counts[t.slot][0]--;
+      c.counts[d.slot][0]++;
+      t.slot = d.slot;
+    }
     if (action === "cancel" && c.ticket?.state === "Booked") {
       c.counts[c.ticket.slot][0]--;
       c.ticket = null;
@@ -160,6 +173,7 @@ async function change(action, d = {}) {
     notice(
       {
         book: "Visit booked. Bring your check-in code.",
+        move: "Time updated. Your check-in code is unchanged.",
         cancel: "Visit cancelled.",
         create: "Camp created.",
         arrive: "Check-in recorded.",
@@ -292,6 +306,9 @@ function draw() {
       ? "<span>" + inRoom + " arrived</span>"
       : !c.closed && upcoming(slot) && free && !t && state.signed
         ? '<button data-slot="' + slot + '">Book</button>'
+        : !c.closed && free && t?.state === "Booked" && t.slot !== slot &&
+            upcoming(slot) && upcoming(t.slot)
+          ? '<button data-move="' + slot + '">Move to ' + slot + '</button>'
         : "<span>" +
           (t?.slot === slot
             ? "Your time"
@@ -345,6 +362,14 @@ function draw() {
         notice(url);
       }
     };
+  for (const button of document.querySelectorAll("#detail [data-move]")) {
+    button.onclick = () => {
+      const slot = button.dataset.move;
+      if (confirm("Move your visit from " + t.slot + " to " + slot + "? Your code stays the same.")) {
+        change("move", { slot, code: t.code, original: t.slot });
+      }
+    };
+  }
   if ($("#cancel"))
     $("#cancel").onclick = () => change("cancel", { code: t.code });
   if ($("#end"))

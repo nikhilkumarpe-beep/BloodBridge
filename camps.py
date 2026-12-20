@@ -81,7 +81,7 @@ def install(app, centres, now):
         uid = g.user["id"]
         if action in ("create", "close", "arrive"):
             require(g.user["staff"], "Staff access required.", 403)
-        elif action not in ("book", "cancel"):
+        elif action not in ("book", "cancel", "move"):
             abort(400)
         db = g.db
         with db:
@@ -123,7 +123,7 @@ def install(app, centres, now):
                 c = db.execute("SELECT * FROM camps WHERE id=?", (key,)).fetchone()
                 require(c, "Camp not found.", 404)
                 require(not c["closed"], "This camp is closed.")
-                if action == "book":
+                if action in ("book", "move"):
                     slot = f.get("slot")
                     require(slot in HOURS, "Invalid arrival time.", 400)
                     require(
@@ -135,15 +135,30 @@ def install(app, centres, now):
                         (key, slot),
                     ).fetchone()[0]
                     require(count < c["capacity"], "That time is full. Choose another.")
-                    try:
-                        db.execute(
-                            "INSERT INTO tickets VALUES(?,?,?,?,'Booked')",
-                            (secrets.token_hex(5).upper(), key, uid, slot),
+                    if action == "move":
+                        # Compare the original slot too, so a stale tab cannot undo a move.
+                        original = f.get("original")
+                        require(original in HOURS and original != slot, "Choose a different time.", 400)
+                        require(
+                            db.execute(
+                                """UPDATE tickets SET slot=? WHERE camp=? AND uid=?
+                                AND code=? AND state='Booked' AND slot=?
+                                AND ?||' '||slot>?""",
+                                (slot, key, uid, f.get("code"), original, c["day"],
+                                 clock.strftime("%Y-%m-%d %H:%M")),
+                            ).rowcount,
+                            "Visit changed or started. Refresh your ticket.",
                         )
-                    except sqlite3.IntegrityError:
-                        abort(
-                            409, description="You already have a ticket for this camp."
-                        )
+                    else:
+                        try:
+                            db.execute(
+                                "INSERT INTO tickets VALUES(?,?,?,?,'Booked')",
+                                (secrets.token_hex(5).upper(), key, uid, slot),
+                            )
+                        except sqlite3.IntegrityError:
+                            abort(
+                                409, description="You already have a ticket for this camp."
+                            )
                 elif action == "cancel":
                     require(
                         db.execute(

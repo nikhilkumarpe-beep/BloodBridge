@@ -44,6 +44,38 @@ class CampTests(unittest.TestCase):
     def record(self, c):
         return c.get("/api/camps").json["camps"][0]
 
+    def test_move_preserves_ticket_and_rejects_stale_or_wrong_owner(self):
+        self.edit(self.donor, "book", slot="09:00")
+        ticket = self.record(self.donor)["ticket"]
+        args = dict(original="09:00", slot="10:00", code=ticket["code"])
+        self.assertEqual(self.edit(self.other, "move", **args).status_code, 409)
+        self.assertEqual(self.edit(self.donor, "move", **args).status_code, 200)
+        args["slot"] = "11:00"
+        self.assertEqual(self.edit(self.donor, "move", **args).status_code, 409)
+        self.assertEqual(self.record(self.donor)["ticket"], dict(ticket, slot="10:00"))
+        self.assertEqual(self.edit(self.other, "book", slot="09:00").status_code, 200)
+        self.clock += timedelta(hours=2)
+        args["original"] = "10:00"
+        self.assertEqual(self.edit(self.donor, "move", **args).status_code, 409)
+
+    def test_race_to_move_keeps_losing_reservation(self):
+        clients = [self.donor, self.other]
+        for client, slot in zip(clients, ["09:00", "10:00"]):
+            self.edit(client, "book", slot=slot)
+        before = [self.record(client)["ticket"] for client in clients]
+
+        def move(i):
+            t = before[i]
+            return self.edit(clients[i], "move", original=t["slot"],
+                             slot="11:00", code=t["code"]).status_code
+
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            results = list(pool.map(move, range(2)))
+        self.assertEqual(sorted(results), [200, 409])
+        for i, client in enumerate(clients):
+            slot = "11:00" if results[i] == 200 else before[i]["slot"]
+            self.assertEqual(self.record(client)["ticket"], dict(before[i], slot=slot))
+
     def test_authorisation_and_validation(self):
         self.assertEqual(self.edit(self.donor, "create", **self.data).status_code, 403)
         self.assertEqual(self.edit(self.donor, "close").status_code, 403)
