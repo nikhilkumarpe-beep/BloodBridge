@@ -18,6 +18,7 @@ CREATE TABLE IF NOT EXISTS tickets(
  state TEXT NOT NULL CHECK(state IN ('Booked','Arrived','Cancelled'))
 );
 CREATE UNIQUE INDEX IF NOT EXISTS one_per_camp ON tickets(camp,uid) WHERE state!='Cancelled';
+CREATE INDEX IF NOT EXISTS active_by_donor ON tickets(uid,camp) WHERE state!='Cancelled';
 CREATE INDEX IF NOT EXISTS camp_counts ON tickets(camp,slot,state);
 CREATE TABLE IF NOT EXISTS camp_events(
  actor INTEGER REFERENCES users(id), camp TEXT REFERENCES camps(id),
@@ -45,21 +46,26 @@ def install(app, centres, now):
         staff = bool(g.user and g.user["staff"])
         clock = now()
         records = []
+        # Keep all three reads in the same snapshot, regardless of camp count.
+        totals = {}
+        for camp_id, slot, n, arrived in db.execute(
+            """SELECT camp,slot,count(*),sum(state='Arrived') FROM tickets
+            WHERE state!='Cancelled' GROUP BY camp,slot"""
+        ):
+            totals[camp_id, slot] = [n, arrived if staff else 0]
+        tickets = {
+            row["camp"]: {key: row[key] for key in ("code", "slot", "state")}
+            for row in db.execute(
+                """SELECT camp,code,slot,state FROM tickets
+                WHERE uid=? AND state!='Cancelled'""", (uid,)
+            )
+        } if uid is not None else {}
         for row in db.execute("SELECT * FROM camps ORDER BY closed,day,name"):
             camp = dict(row)
-            counts = {s: [0, 0] for s in HOURS}
-            for slot, n, arrived in db.execute(
-                """SELECT slot,count(*),sum(state='Arrived')
-                FROM tickets WHERE camp=? AND state!='Cancelled' GROUP BY slot""",
-                (row["id"],),
-            ):
-                counts[slot] = [n, arrived if staff else 0]
-            ticket = db.execute(
-                """SELECT code,slot,state FROM tickets
-                WHERE camp=? AND uid=? AND state!='Cancelled'""",
-                (row["id"], uid),
-            ).fetchone()
-            camp.update(counts=counts, ticket=dict(ticket) if ticket else None)
+            camp["counts"] = {
+                slot: totals.get((row["id"], slot), [0, 0]) for slot in HOURS
+            }
+            camp["ticket"] = tickets.get(row["id"])
             records.append(camp)
         return dict(
             camps=records,

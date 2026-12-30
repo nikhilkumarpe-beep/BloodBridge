@@ -135,3 +135,30 @@ class CampTests(unittest.TestCase):
             "/account", data=dict(csrf=csrf, action="donor", next="camp-" + self.id)
         )
         self.assertEqual(redirect.location, "/camps.html#" + self.id)
+
+    def test_overview_query_count_and_isolation(self):
+        from run import connect
+
+        def read():
+            queries = []
+
+            def traced(path):
+                connection = connect(path)
+                connection.set_trace_callback(queries.append)
+                return connection
+
+            with patch("run.connect", side_effect=traced):
+                camps = self.donor.get("/api/camps").json["camps"]
+            return camps, sum(q.startswith("SELECT") for q in queries)
+
+        self.edit(self.donor, "book", slot="09:00")
+        original, before = read()
+        for i in range(12):
+            data = self.data | {"name": f"Extra camp {i}"}
+            self.assertEqual(self.edit(self.staff, "create", **data).status_code, 200)
+        records, after = read()
+        self.assertEqual(len(records), 13)
+        self.assertEqual(before, after)
+        self.assertIn(original[0], records)
+        self.assertEqual(sum(bool(c["ticket"]) for c in records), 1)
+        self.assertEqual(sum(c["counts"]["09:00"][0] for c in records), 1)
