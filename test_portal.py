@@ -169,6 +169,35 @@ class PortalTests(unittest.TestCase):
             create_app(backup, True).test_client().get("/readyz").status_code, 200
         )
 
+    def test_backup_publication_failure_leaves_no_partial_file(self):
+        from backup import snapshot
+
+        target = self.path.with_name("failed.db")
+
+        def fail_publish(staged, destination):
+            self.assertFalse(destination.exists())
+            with closing(connect(staged)) as db:
+                self.assertEqual(db.execute("SELECT count(*) FROM logins").fetchone()[0], 0)
+            raise OSError("destination unavailable")
+
+        with patch("backup.os.link", side_effect=fail_publish):
+            with self.assertRaisesRegex(OSError, "destination unavailable"):
+                snapshot(self.path, target)
+        self.assertFalse(target.exists())
+        self.assertFalse(list(target.parent.glob(".snapshot-*")))
+
+    def test_backup_concurrent_writers_never_replace_winner(self):
+        from backup import snapshot
+
+        target = self.path.with_name("shared.db")
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            jobs = [pool.submit(snapshot, self.path, target) for _ in range(2)]
+        errors = [job.exception() for job in jobs]
+        self.assertEqual(errors.count(None), 1)
+        self.assertEqual(sum(isinstance(e, FileExistsError) for e in errors), 1)
+        with closing(connect(target)) as db:
+            self.assertEqual(db.execute("PRAGMA integrity_check").fetchone()[0], "ok")
+
     def test_health_no_session(self):
         for endpoint in ("/healthz", "/readyz"):
             r = self.app.test_client().get(endpoint)

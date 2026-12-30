@@ -3,6 +3,7 @@
 import argparse
 import os
 import sqlite3
+from tempfile import TemporaryDirectory
 from contextlib import closing
 from pathlib import Path
 
@@ -12,11 +13,15 @@ def snapshot(source: Path, target: Path):
         sqlite3.connect(source.resolve().as_uri() + "?mode=ro", uri=True)
     ) as live:
         live.execute("SELECT mode FROM environment").fetchone()
-        os.close(os.open(target, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600))
-        try:
-            with closing(sqlite3.connect(target)) as backup:
+        # Keep incomplete copies and SQLite sidecars inside a private directory.
+        # Stage on the destination filesystem so publication is a single link.
+        with TemporaryDirectory(dir=target.parent, prefix=".snapshot-") as folder:
+            staged = Path(folder) / "backup.db"
+            staged.touch(mode=0o600, exist_ok=False)
+            with closing(sqlite3.connect(staged)) as backup:
                 live.backup(backup)
                 backup.execute("PRAGMA journal_mode=DELETE")
+                backup.execute("PRAGMA secure_delete=ON")
                 with backup:
                     backup.execute("DELETE FROM logins")
                     backup.execute("DELETE FROM attempts")
@@ -25,9 +30,8 @@ def snapshot(source: Path, target: Path):
                     or backup.execute("PRAGMA foreign_key_check").fetchone()
                 ):
                     raise RuntimeError("Snapshot failed verification")
-        except Exception:
-            target.unlink(missing_ok=True)
-            raise
+            # Never replace a concurrent writer's verified snapshot.
+            os.link(staged, target)
 
 
 if __name__ == "__main__":
