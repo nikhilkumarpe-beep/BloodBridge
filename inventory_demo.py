@@ -26,20 +26,38 @@ def move(db, operation, action, blood, units, expiry, today):
     if (
         blood not in GROUPS
         or action not in ("receive", "issue")
+        or type(units) is not int
         or not 1 <= units <= 500
     ):
         raise ValueError("Choose a group and 1–500 whole units.")
+    expires = None
+    if action == "receive":
+        try:
+            expires = date.fromisoformat(expiry)
+        except (TypeError, ValueError):
+            raise ValueError("Enter a valid expiry date.") from None
     with db:
         db.execute("BEGIN IMMEDIATE")
-        if db.execute(
-            "SELECT 1 FROM movements WHERE operation=?", (operation,)
-        ).fetchone():
-            return "Already recorded. Stock unchanged."
+        previous = db.execute(
+            """SELECT l.blood, l.expires, m.change
+            FROM movements m JOIN lots l ON l.id=m.lot
+            WHERE m.operation=?""",
+            (operation,),
+        ).fetchall()
+        if previous:
+            expected = units if action == "receive" else -units
+            if (
+                sum(row[2] for row in previous) == expected
+                and all(row[0] == blood for row in previous)
+                and (
+                    action == "issue" and all(row[2] < 0 for row in previous)
+                    or action == "receive" and len(previous) == 1
+                    and previous[0][1] == expires.isoformat()
+                )
+            ):
+                return "Already recorded. Stock unchanged."
+            raise ValueError("Transaction ID already used for different stock details. Reload and try again.")
         if action == "receive":
-            try:
-                expires = date.fromisoformat(expiry)
-            except ValueError:
-                raise ValueError("Enter a valid expiry date.") from None
             if expires < today:
                 raise ValueError("Cannot receive an expired lot.")
             lot = db.execute(
