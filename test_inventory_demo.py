@@ -72,3 +72,25 @@ class StockTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 self.record("a", units, expiry)
         self.assertEqual(self.balances(), [])
+
+    def test_replay_must_match_original_transaction(self):
+        self.record("receipt", 4, "2026-02-10")
+        self.assertIn("Already recorded", self.record("receipt", 4, "2026-02-10", day="2026-02-11"))
+        for units, expiry in ((3, "2026-02-10"), (4, "2026-02-12"), (4, "")):
+            with self.assertRaisesRegex(ValueError, "Transaction ID already used"):
+                self.record("receipt", units, expiry)
+        self.record("second", 2, "2026-02-09")
+        self.record("issue", 3)
+        self.assertIn("Already recorded", self.record("issue", 3))
+        with self.assertRaisesRegex(ValueError, "Transaction ID already used"):
+            self.record("issue", 2)
+        with closing(sqlite3.connect(self.path)) as db:
+            with self.assertRaisesRegex(ValueError, "Transaction ID already used"):
+                move(db, "receipt", "receive", "A+", 4, "2026-02-10", date(2026, 2, 1))
+        self.assertEqual(self.balances(), [3, 0])
+
+    def test_non_integer_stock_quantities_are_rejected(self):
+        for units in (1.5, 2.0, True):
+            with self.subTest(units=units), self.assertRaises(ValueError):
+                self.record("fractional", units, "2026-02-10")
+        self.assertEqual(self.balances(), [])
